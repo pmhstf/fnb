@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#14569A" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>FnB ROOM NOTES — Dashboard v2.8.3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
+    :root {
+      --ocean-bg: #F4F7FA;
+      --ocean-surface: #FFFFFF;
+      --ocean-soft: #EDF3F8;
+      --ocean-soft-2: #E3ECF5;
+      --ocean-text: #263445;
+      --ocean-muted: #61738A;
+      --ocean-primary: #14569A;
+      --ocean-primary-dark: #0D427B;
+      --ocean-accent: #087BCB;
+      --ocean-ring: #D6E9F8;
+      --ocean-border: #DCE5EE;
+      --header-sticky-offset: 64px;
+    }
+    body { background-color: var(--ocean-bg) !important; color: var(--ocean-text); }
+    .room-card { border-color: #B8CBDD !important; }
+    .room-card:hover { border-color: var(--ocean-primary) !important; box-shadow: 0 8px 22px rgba(20,86,154,.12); }
+    .tab-btn.is-active { background-color: #fff; color: var(--ocean-primary); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .filter-pill { border-width: 1px; transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+    .filter-pill[data-bf="all"] { background-color: #E0F2FE; color: #0C4A6E; border-color: #7DD3FC; }
+    .filter-pill[data-bf="all"].is-active { background-color: var(--ocean-primary); color: #FFFFFF; border-color: var(--ocean-primary); }
+    .filter-pill[data-bf="rem_room"] { background-color: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .filter-pill[data-bf="rem_room"].is-active { background-color: #D97706; color: #FFFFFF; border-color: #D97706; }
+    .filter-pill[data-bf="ebf"] { background-color: #FFEDD5; color: #9A3412; border-color: #FDBA74; }
+    .filter-pill[data-bf="ebf"].is-active { background-color: #EA580C; color: #FFFFFF; border-color: #EA580C; }
+    .filter-pill[data-bf="eb"] { background-color: #EDE9FE; color: #5B21B6; border-color: #C4B5FD; }
+    .filter-pill[data-bf="eb"].is-active { background-color: #7C3AED; color: #FFFFFF; border-color: #7C3AED; }
+    .filter-pill[data-bf="oo"] { background-color: #FFE4E6; color: #9F1239; border-color: #FDA4AF; }
+    .filter-pill[data-bf="oo"].is-active { background-color: #E11D48; color: #FFFFFF; border-color: #E11D48; }
+    .filter-pill[data-bf="sahur"] { background-color: #CCFBF1; color: #115E59; border-color: #5EEAD4; }
+    .filter-pill[data-bf="sahur"].is-active { background-color: #0D9488; color: #FFFFFF; border-color: #0D9488; }
+    .view-toggle-btn { outline: none; transition: background-color 0.15s ease, color 0.15s ease; }
+    .switch-track { position: relative; display: inline-flex; width: 42px; height: 22px; border-radius: 9999px; transition: background-color .15s ease; }
+    .switch-thumb { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 9999px; background: #fff; transition: transform .15s ease; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+    .switch-track.is-on { background-color: #059669; }
+    .switch-track.is-on .switch-thumb { transform: translateX(20px); }
+    .switch-track.is-off { background-color: #CBD5E1; }
+
+    .theme-choice-btn { transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
+    .theme-choice-btn[aria-pressed="true"] {
+      border-color: var(--ocean-primary) !important;
+      background-color: var(--ocean-soft) !important;
+      box-shadow: 0 0 0 2px var(--ocean-ring);
+    }
+
+    @keyframes fnbSpin360 {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .fnb-refresh-spinning svg {
+      animation: fnbSpin360 0.75s linear infinite;
+    }
+
+    .fnb-compact-card { position: relative; overflow: visible; }
+    .fnb-room-table-wrap { position: relative; overflow-x: clip; overflow-y: visible; -webkit-overflow-scrolling: touch; }
+    .fnb-sticky-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+    .fnb-sticky-table thead th {
+      position: sticky; top: var(--header-sticky-offset, 64px); z-index: 20;
+      background-color: #e2e8f0; color: #334155; white-space: nowrap;
+      border-bottom: 2px solid #94a3b8; border-right: 1px solid #cbd5e1;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .fnb-sticky-table thead th:last-child { border-right: none; }
+    .fnb-sticky-table tbody tr { background-color: #ffffff; }
+    .fnb-sticky-table tbody tr:nth-child(even) { background-color: #f8fafc; }
+    .fnb-sticky-table tbody tr:hover { background-color: #e0f2fe; }
+    .fnb-sticky-table tbody td {
+      border-bottom: 1px solid #cbd5e1; border-right: 1px solid #e2e8f0;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .fnb-sticky-table tbody td:last-child { border-right: none; }
+    .fnb-room-col {
+      background-color: #f1f5f9 !important; border-right: 2px solid #94a3b8 !important;
+      font-weight: 800; color: #0f172a;
+    }
+
+    @media (max-width: 1279.98px) {
+      .fnb-sticky-table { width: max-content; min-width: 680px; table-layout: fixed; }
+      .fnb-sticky-table .col-guest { width: 165px !important; min-width: 165px; }
+      .fnb-room-table-wrap { position: relative; overflow-x: clip; overflow-y: visible; -webkit-overflow-scrolling: touch; }
+      .fnb-sticky-table tbody td.fnb-room-col { position: sticky; left: 0; z-index: 15; background-color: #f1f5f9 !important; }
+      .fnb-sticky-table thead th.fnb-room-col { position: sticky; left: 0; top: var(--header-sticky-offset, 64px); z-index: 25; background-color: #cbd5e1 !important; }
+    }
+
+    @media (max-width: 640px) {
+      #loginModal input, #changePassModal input { font-size: 16px; }
+      #loginModal.is-keyboard-open {
+        align-items: flex-start !important; bottom: auto !important;
+        padding-top: 12px; padding-bottom: 24px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      }
+      #loginModal.is-keyboard-open > div { margin-top: env(safe-area-inset-top, 0px); margin-bottom: 16px; max-height: none; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- LOGIN MODAL -->
+  <div id="loginModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+      <div id="loginModalHeader" class="px-5 py-4 text-white flex items-center justify-between" style="background:#14569A">
+        <div>
+          <h2 class="text-base font-extrabold">FnB Dashboard v2.8.3</h2>
+          <p class="text-[11px] text-blue-100">Login User / Role atau lanjut cepat sebagai F&amp;B (Read-Only)</p>
+        </div>
+        <button type="button" onclick="closeLogin()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold">✕</button>
+      </div>
+      <form onsubmit="submitLogin(event)" class="p-5 space-y-3">
+        <input id="loginUser" type="text" required placeholder="Username (admin / FBp / FBs)" class="w-full px-3 py-2 text-sm rounded-xl border" />
+        <input id="loginPass" type="password" required placeholder="Password" class="w-full px-3 py-2 text-sm rounded-xl border" />
+        <button id="loginBtn" type="submit" class="w-full py-2.5 rounded-xl text-white text-xs font-extrabold" style="background:#14569A">Masuk</button>
+        <button type="button" onclick="quickFnb()" class="w-full py-2 rounded-xl border bg-slate-50 text-xs font-bold text-slate-700">Lanjut Cepat sebagai F&amp;B (Read-Only)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL GANTI PASSWORD MANDIRI -->
+  <div id="changePassModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border border-slate-200">
+      <div class="px-5 py-4 text-white flex items-center justify-between" style="background:#14569A">
+        <div>
+          <h2 class="text-base font-extrabold">Ganti Password Mandiri</h2>
+          <p id="changePassUserHint" class="text-[11px] text-blue-100">Akun aktif</p>
+        </div>
+        <button type="button" onclick="closeChangePassModal()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold">✕</button>
+      </div>
+      <form onsubmit="submitChangePassword(event)" class="p-5 space-y-3">
+        <input id="cpOldPass" type="password" required placeholder="Password lama" class="w-full px-3 py-2 text-sm rounded-xl border" />
+        <input id="cpNewPass" type="password" required minlength="4" placeholder="Password baru (min. 4 karakter)" class="w-full px-3 py-2 text-sm rounded-xl border" />
+        <input id="cpConfirmPass" type="password" required minlength="4" placeholder="Ulangi password baru" class="w-full px-3 py-2 text-sm rounded-xl border" />
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeChangePassModal()" class="px-3 py-2 rounded-xl border text-xs font-bold">Batal</button>
+          <button id="btnChangePassSubmit" type="submit" class="px-4 py-2 rounded-xl text-white text-xs font-extrabold" style="background:#14569A">Simpan Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- STICKY HEADER -->
+  <header id="mainHeader" class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="brand-mark w-9 h-9 rounded-xl text-white flex items-center justify-center font-extrabold" style="background:#14569A">F&amp;B</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-extrabold text-slate-900">F&amp;B Dashboard v2.8.3</h1>
+            <span id="transportBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border">GAS</span>
+          </div>
+          <p class="text-[11px] text-slate-500" id="headerDateText">Memuat...</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-0.5 overflow-x-auto">
+        <button onclick="switchTab('breakfast')" id="tabBtn-breakfast" class="tab-btn is-active px-3 py-1.5 rounded-lg text-xs font-bold">Breakfast</button>
+        <button onclick="switchTab('sahur')" id="tabBtn-sahur" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">Sahur</button>
+        <button onclick="switchTab('notes')" id="tabBtn-notes" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 flex items-center gap-1">
+          Room Notes <span id="notesBadge" class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold">0</span>
+        </button>
+        <button onclick="switchTab('rekap')" id="tabBtn-rekap" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">Rekap</button>
+        <button onclick="switchTab('settings')" id="tabBtn-settings" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600">Pengaturan</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <span id="actorLabel" class="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 border">F&amp;B</span>
+        <button id="changePassBtn" onclick="openChangePassModal()" class="hidden px-2.5 py-2 rounded-xl border bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">Ganti Sandi</button>
+        <button id="refreshBtn" onclick="loadDashboard(false)" title="Muat Ulang" class="p-2 rounded-xl border bg-white hover:bg-slate-50 disabled:opacity-60">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.36L21 16"/><path d="M16 16h5v5"/></svg>
+        </button>
+        <button id="authActionBtn" onclick="handleAuthButton()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Login</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex-1 space-y-4">
+    <!-- 1. TAB BREAKFAST -->
+    <section id="tab-breakfast" class="space-y-3">
+      <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-500"><span>Occupancy</span><span id="kpiOccPct" class="text-[#14569A] font-bold">0%</span></div>
+          <div class="mt-1.5 flex items-baseline gap-1.5"><span id="kpiOcc" class="text-2xl font-extrabold text-slate-900">0</span><span class="text-xs text-slate-400 font-medium">/ <span id="kpiAvail">59</span> kmr</span></div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden"><div id="kpiOccBar" class="h-full bg-[#14569A] rounded-full transition-all duration-500" style="width: 0%"></div></div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Breakfast Pax</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5"><span id="kpiBfPax" class="text-2xl font-extrabold text-emerald-600">0</span><span class="text-xs text-slate-400 font-medium">pax</span></div>
+          <div class="text-[11px] text-slate-500 mt-1.5 truncate">RBF: <strong id="kpiRoomBf">0</strong> / RO: <strong id="kpiRoomOnly">0</strong></div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Sahur Pax</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5"><span id="kpiSahurPax" class="text-2xl font-extrabold text-teal-600">0</span><span class="text-xs text-slate-400 font-medium">pax</span></div>
+          <div class="text-[11px] text-slate-500 mt-1.5">Sahur Sync: <strong id="kpiSahurSync">0</strong></div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Breakfast Rem</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5"><span id="kpiRemBfPax" class="text-2xl font-extrabold text-amber-600">0</span><span class="text-xs text-slate-400 font-medium">pax</span></div>
+          <div class="text-[11px] text-slate-500 mt-1.5">RBF Rem :<strong id="kpiRemRoomBf">0</strong></div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Extra BF</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5"><span id="kpiExtraBf" class="text-2xl font-extrabold text-orange-600">0</span><span class="text-xs text-slate-400 font-medium">pax</span></div>
+          <div class="text-[11px] text-slate-500 mt-1.5">Room E-BF: <strong id="kpiExtraBfRooms">0</strong></div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Extra Bed</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5"><span id="kpiEB" class="text-2xl font-extrabold text-violet-600">0</span><span class="text-xs text-slate-400 font-medium">unit</span></div>
+          <div class="text-[11px] text-slate-500 mt-1.5">Room EB: <strong id="kpiEBRooms">0</strong></div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">Out of Order</div>
+          <div class="mt-1.5 flex items-baseline gap-1.5"><span id="kpiOO" class="text-2xl font-extrabold text-rose-600">0</span><span class="text-xs text-slate-400 font-medium">kamar</span></div>
+          <div class="text-[11px] text-slate-500 mt-1.5">Status: <strong>O.O</strong></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3 border flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="bfSearch" type="text" oninput="renderBreakfast()" placeholder="Cari Kamar / Tamu..." class="px-3 py-2 text-sm rounded-xl border w-56" />
+          <button onclick="setBfFilter('all')" data-bf="all" class="filter-pill is-active px-3 py-1.5 rounded-lg text-xs font-bold">Semua</button>
+          <button onclick="setBfFilter('rem_room')" data-bf="rem_room" id="filterBtn-rem-room" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-bold">Room BF Rem:0</button>
+          <button onclick="setBfFilter('ebf')" data-bf="ebf" id="filterBtn-ebf" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-bold">E-BF:0</button>
+          <button onclick="setBfFilter('eb')" data-bf="eb" id="filterBtn-eb" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-bold">E-Bed:0</button>
+          <button onclick="setBfFilter('oo')" data-bf="oo" id="filterBtn-oo" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-bold">O.O:0</button>
+          <button onclick="setBfFilter('sahur')" data-bf="sahur" id="filterBtn-sahur" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-bold">Sahur:0</button>
+        </div>
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border">
+          <button type="button" onclick="setBfView('compact')" id="bfView-compact" class="view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold">Compact View</button>
+          <button type="button" onclick="setBfView('card')" id="bfView-card" class="view-toggle-btn px-3 py-1.5 rounded-lg text-xs font-bold">Card View</button>
+        </div>
+      </div>
+
+      <div id="bfCompact" class="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
+        <div class="fnb-compact-card min-w-0 bg-white rounded-2xl border-2 border-slate-300 shadow-sm">
+          <div class="px-4 py-2 bg-slate-100 border-b-2 border-slate-300 flex justify-between text-xs font-bold text-slate-700 rounded-t-2xl">
+            <span id="bfLeftTitle">Kolom Sisi Kiri</span>
+            <span class="text-slate-500">Klik baris untuk lihat / input</span>
+          </div>
+          <div class="fnb-room-table-wrap rounded-b-2xl">
+            <table class="text-left text-xs fnb-sticky-table">
+              <colgroup>
+                <col style="width: 50px;" /><col class="col-guest" /><col style="width: 48px;" /><col style="width: 38px;" />
+                <col style="width: 38px;" /><col style="width: 38px;" /><col style="width: 44px;" /><col style="width: 42px;" /><col style="width: 56px;" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="py-2 px-1.5 text-center fnb-room-col">Kmr</th><th class="py-2 px-2 col-guest">Nama Tamu</th>
+                  <th class="py-2 px-1 text-center">Meal</th><th class="py-2 px-1 text-center">BF</th><th class="py-2 px-1 text-center">EB</th>
+                  <th class="py-2 px-1 text-center">Ext</th><th class="py-2 px-1 text-center">Used</th><th class="py-2 px-1 text-center">Rem</th><th class="py-2 px-1 text-center">Notif</th>
+                </tr>
+              </thead>
+              <tbody id="bfCompactLeftBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="fnb-compact-card min-w-0 bg-white rounded-2xl border-2 border-slate-300 shadow-sm">
+          <div class="px-4 py-2 bg-slate-100 border-b-2 border-slate-300 flex justify-between text-xs font-bold text-slate-700 rounded-t-2xl">
+            <span id="bfRightTitle">Kolom Sisi Kanan</span>
+            <span class="text-slate-500">Klik baris untuk lihat / input</span>
+          </div>
+          <div class="fnb-room-table-wrap rounded-b-2xl">
+            <table class="text-left text-xs fnb-sticky-table">
+              <colgroup>
+                <col style="width: 50px;" /><col class="col-guest" /><col style="width: 48px;" /><col style="width: 38px;" />
+                <col style="width: 38px;" /><col style="width: 38px;" /><col style="width: 44px;" /><col style="width: 42px;" /><col style="width: 56px;" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="py-2 px-1.5 text-center fnb-room-col">Kmr</th><th class="py-2 px-2 col-guest">Nama Tamu</th>
+                  <th class="py-2 px-1 text-center">Meal</th><th class="py-2 px-1 text-center">BF</th><th class="py-2 px-1 text-center">EB</th>
+                  <th class="py-2 px-1 text-center">Ext</th><th class="py-2 px-1 text-center">Used</th><th class="py-2 px-1 text-center">Rem</th><th class="py-2 px-1 text-center">Notif</th>
+                </tr>
+              </thead>
+              <tbody id="bfCompactRightBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div id="bfCard" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+    </section>
+
+    <!-- 2. TAB SAHUR -->
+    <section id="tab-sahur" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl p-3 border flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-extrabold text-teal-800">Input Sahur (Hanya Kamar Sahur)</h2>
+          <p id="sahurWindowText" class="text-xs text-slate-500">Sync 11:16–03:00 WIB</p>
+        </div>
+      </div>
+      <div class="fnb-compact-card bg-white rounded-2xl border">
+        <div class="fnb-room-table-wrap rounded-2xl">
+          <table class="text-left text-xs fnb-sticky-table">
+            <colgroup>
+              <col style="width: 52px;" /><col style="width: 74px;" /><col class="col-guest" style="width: 220px;" />
+              <col style="width: 70px;" /><col style="width: 70px;" /><col style="width: 70px;" /><col style="width: 70px;" /><col />
+            </colgroup>
+            <thead>
+              <tr class="bg-slate-100 border-b text-slate-600">
+                <th class="py-2 px-1 text-center">No</th><th class="py-2 px-1 text-center fnb-room-col">Kamar</th>
+                <th class="py-2 px-3 col-guest">Nama Tamu</th><th class="py-2 px-2 text-center">Sahur</th>
+                <th class="py-2 px-2 text-center">Extra</th><th class="py-2 px-2 text-center">Used</th><th class="py-2 px-2 text-center">Rem</th><th class="py-2 px-3">Catatan</th>
+              </tr>
+            </thead>
+            <tbody id="sahurBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. TAB ROOM NOTES -->
+    <section id="tab-notes" class="hidden space-y-3">
+      <div class="fnb-compact-card bg-white rounded-2xl border">
+        <div class="fnb-room-table-wrap rounded-2xl">
+          <table class="text-left text-xs fnb-sticky-table">
+            <colgroup>
+              <col style="width: 78px;" /><col class="col-guest" style="width: 190px;" /><col style="width: 96px;" />
+              <col /><col style="width: 105px;" /><col style="width: 110px;" />
+            </colgroup>
+            <thead>
+              <tr class="bg-slate-100 border-b text-slate-600">
+                <th class="py-2 px-3 text-center fnb-room-col">Kamar</th><th class="py-2 px-3 col-guest">Tamu</th>
+                <th class="py-2 px-3">Scope</th><th class="py-2 px-3">Note</th><th class="py-2 px-3">Status</th><th class="py-2 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="notesBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TAB REKAP -->
+    <section id="tab-rekap" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 border flex flex-wrap items-end gap-2">
+        <div><label class="block text-[11px] font-bold text-slate-500">Dari</label><input type="date" id="rkStart" class="px-3 py-1.5 text-sm rounded-xl border" /></div>
+        <div><label class="block text-[11px] font-bold text-slate-500">Sampai</label><input type="date" id="rkEnd" class="px-3 py-1.5 text-sm rounded-xl border" /></div>
+        <button id="btnRekapApply" onclick="loadRekap()" class="px-4 py-2 rounded-xl text-white text-xs font-bold" style="background:#14569A">Terapkan</button>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-4 border h-64"><canvas id="chartBf"></canvas></div>
+        <div class="bg-white rounded-2xl p-4 border h-64"><canvas id="chartSahur"></canvas></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border p-3 overflow-x-auto"><h3 class="text-xs font-extrabold mb-2">Data Breakfast</h3><table class="w-full text-xs" id="tblDataBfRekap"></table></div>
+        <div class="bg-white rounded-2xl border p-3 overflow-x-auto"><h3 class="text-xs font-extrabold mb-2">Data Extra Breakfast</h3><table class="w-full text-xs" id="tblBfRekap"></table></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border p-3 overflow-x-auto"><h3 class="text-xs font-extrabold mb-2">Data Sahur</h3><table class="w-full text-xs" id="tblDataSahurRekap"></table></div>
+        <div class="bg-white rounded-2xl border p-3 overflow-x-auto"><h3 class="text-xs font-extrabold mb-2">Data Extra Sahur</h3><table class="w-full text-xs" id="tblSahurRekap"></table></div>
+      </div>
+    </section>
+
+    <!-- 5. TAB PENGATURAN -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <div id="themeSettingsBox" class="bg-white rounded-2xl p-4 border space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold">Pengaturan Tema</h3>
+            <p class="text-[11px] text-slate-500">Tersedia untuk semua role (tersimpan lokal di browser). Pengaturan di bawah mengikuti hak akses user.</p>
+          </div>
+          <span id="activeThemeBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Ocean Blue</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button type="button" data-theme="ocean" onclick="applyTheme('ocean')" class="theme-choice-btn p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 bg-white">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#14569A] shrink-0"></span><span>Ocean Blue</span>
+          </button>
+          <button type="button" data-theme="espresso" onclick="applyTheme('espresso')" class="theme-choice-btn p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 bg-white">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#6B4423] shrink-0"></span><span>Espresso</span>
+          </button>
+          <button type="button" data-theme="green" onclick="applyTheme('green')" class="theme-choice-btn p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 bg-white">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#15803D] shrink-0"></span><span>Fresh Green</span>
+          </button>
+          <button type="button" data-theme="purple" onclick="applyTheme('purple')" class="theme-choice-btn p-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 bg-white">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#6D28D9] shrink-0"></span><span>Aurora Purple</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="autoRefreshBox" class="bg-white rounded-2xl p-4 border space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-extrabold">Auto-Refresh Kuota Aman</h3>
+            <p class="text-[11px] text-slate-500">Hanya memuat ulang dashboard (tanpa import eksternal). Otomatis dijeda saat modal terbuka, tab tersembunyi, atau sedang mengetik.</p>
+          </div>
+          <button type="button" onclick="toggleAutoRefresh()" class="flex items-center gap-2.5 px-3 py-1.5 rounded-xl border bg-slate-50 hover:bg-slate-100">
+            <span id="autoRefreshModeLabel" class="text-xs font-extrabold text-slate-700">Manual</span>
+            <span id="autoRefreshSwitch" class="switch-track is-off"><span class="switch-thumb"></span></span>
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-600">Interval:</span>
+            <button type="button" data-ar-interval="2" onclick="setAutoRefreshInterval(2)" class="ar-int-btn px-3 py-1.5 rounded-lg border text-xs font-bold">2 menit</button>
+            <button type="button" data-ar-interval="3" onclick="setAutoRefreshInterval(3)" class="ar-int-btn px-3 py-1.5 rounded-lg border text-xs font-bold">3 menit</button>
+            <button type="button" data-ar-interval="5" onclick="setAutoRefreshInterval(5)" class="ar-int-btn px-3 py-1.5 rounded-lg border text-xs font-bold">5 menit</button>
+          </div>
+          <div id="autoRefreshStatusText" class="text-[11px] font-semibold text-slate-500">Status: Manual (Auto-Refresh OFF)</div>
+        </div>
+      </div>
+
+      <div id="dualModeBox" class="bg-white rounded-2xl p-4 border space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold">Koneksi Dual-Mode (Google Sites &amp; API GitHub)</h3>
+            <p class="text-[11px] text-slate-500">Otomatis memakai <code>google.script.run</code> saat di Google Sites, atau <code>fetch()</code> ke Web App <code>/exec</code> saat di GitHub Pages. Hak ubah URL dikontrol Admin di Master User.</p>
+          </div>
+          <span id="transportModeLabel" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">GAS Embed</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 min-w-[260px] px-3 py-2 text-xs rounded-xl border" />
+          <button id="btnSaveApiUrl" type="button" onclick="saveApiUrlConfig()" class="px-4 py-2 rounded-xl text-white text-xs font-bold" style="background:#14569A">Simpan URL API</button>
+          <button id="btnResetApiUrl" type="button" onclick="resetApiUrlConfig()" class="px-3 py-2 rounded-xl border text-xs font-bold">Reset</button>
+        </div>
+      </div>
+
+      <div id="sourceAdminBox" class="bg-white rounded-2xl p-4 border space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-extrabold">Data Source (Admin Only)</h3>
+          <span class="text-[11px] text-slate-500">Auto-import &amp; sync aktif: <strong>11:16–06:00 WIB</strong></span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnSrc1" onclick="setSource('Dksrc1')" class="px-4 py-2 rounded-xl border text-xs font-bold">Source 1 (Dksrc1)</button>
+          <button id="btnSrc2" onclick="setSource('Dksrc2')" class="px-4 py-2 rounded-xl border text-xs font-bold">Source 2 (Dksrc2)</button>
+          <button id="btnImportExt" onclick="runImportNow()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Refresh / Load Data External</button>
+        </div>
+      </div>
+
+      <div id="sourceLabelBox" class="bg-white rounded-2xl p-4 border space-y-3">
+        <div>
+          <h3 class="text-sm font-extrabold">Label Data Source (Admin Only)</h3>
+          <p class="text-[11px] text-slate-500">Ubah tampilan label tombol Source 1 dan Source 2 tanpa mengubah sheet sumber (Dksrc1 / Dksrc2).</p>
+        </div>
+        <form onsubmit="saveSourceLabels(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="src1LabelInput" type="text" maxlength="60" placeholder="Label Source 1 (Dksrc1)" class="px-3 py-2 text-xs rounded-xl border" />
+          <input id="src2LabelInput" type="text" maxlength="60" placeholder="Label Source 2 (Dksrc2)" class="px-3 py-2 text-xs rounded-xl border" />
+          <button id="btnSaveSourceLabels" type="submit" class="px-4 py-2 rounded-xl text-white text-xs font-bold" style="background:#14569A">Simpan Label Source</button>
+        </form>
+      </div>
+
+      <div id="userAdminBox" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 border space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 id="userFormTitle" class="text-sm font-extrabold">Data User &amp; Dynamic Access List (Master User)</h3>
+              <p class="text-[11px] text-slate-500">Tambah user baru atau klik user di box User Aktif untuk edit. Access list dikategorikan per tab aktif.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="applyPreset('readonly')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold">Preset Read-Only</button>
+              <button type="button" onclick="applyPreset('ops')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold">Preset BF/Sahur/Notes RW</button>
+              <button type="button" onclick="applyPreset('all')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold">Select All</button>
+              <button type="button" onclick="applyPreset('clear')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold">Clear</button>
+              <button type="button" id="btnCancelEdit" onclick="cancelEditUser()" class="hidden px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-[11px] font-bold">Batal Edit</button>
+            </div>
+          </div>
+          <form onsubmit="saveUser(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-6 gap-2">
+              <input id="uName" required placeholder="username (FBp / FBs)" class="px-3 py-2 text-xs rounded-xl border" />
+              <input id="uDisp" required placeholder="Nama Tampil" class="px-3 py-2 text-xs rounded-xl border" />
+              <select id="uRole" class="px-3 py-2 text-xs rounded-xl border font-bold"><option>STAFF</option><option>SUPERVISOR</option><option>ADMIN</option></select>
+              <select id="uMode" onchange="syncModePreset()" class="px-3 py-2 text-xs rounded-xl border font-bold">
+                <option value="READ_ONLY">READ_ONLY</option>
+                <option value="READ_WRITE">READ_WRITE</option>
+                <option value="FULL">FULL</option>
+              </select>
+              <input id="uPass" type="password" placeholder="Password (kosong = tetap)" class="px-3 py-2 text-xs rounded-xl border" />
+              <button id="btnSaveUser" class="px-3 py-2 rounded-xl text-white text-xs font-bold" style="background:#14569A">Simpan User</button>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border space-y-2">
+              <div class="text-[11px] font-bold text-slate-600">Access List per Tab Aktif (Dinamis + Auto-Refresh + Dual-Mode)</div>
+              <div id="featureChecks" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold">Akses Akun Lanjut Cepat (F&amp;B Read-Only)</h3>
+              <p class="text-[11px] text-slate-500">Kontrol akses sesi cepat tanpa login (tetap Read-Only untuk aksi tulis/mutasi).</p>
+            </div>
+            <button id="btnSaveQuickAccess" type="button" onclick="saveQuickAccessConfig()" class="px-3.5 py-2 rounded-xl text-white text-xs font-bold" style="background:#14569A">Simpan Akses Cepat</button>
+          </div>
+          <div id="quickAccessChecks" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold">User Aktif</h3>
+            <span id="userActiveSummary" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 Aktif / 0 Total</span>
+          </div>
+          <div id="usersList" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL INPUT USED & EXTRA -->
+  <div id="inputModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div id="inputModalHeader" class="px-4 py-3 text-white flex justify-between items-center" style="background:#14569A">
+        <h3 id="inputModalTitle" class="text-sm font-extrabold">Input Used</h3>
+        <button onclick="closeInputModal()" class="w-7 h-7 rounded-full bg-white text-slate-900 font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="text-xs font-bold text-slate-700" id="inputModalGuest">Kamar -</div>
+        <div id="readOnlyBanner" class="hidden text-[11px] font-bold px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200">
+          Mode Read-Only: Anda hanya dapat melihat data kamar.
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Used (Pax)</label>
+          <input id="inpUsed" type="number" min="0" class="w-full px-3 py-2 text-sm rounded-xl border" />
+        </div>
+        <div id="extraBox" class="pt-2 border-t space-y-2">
+          <span id="extraLabelTitle" class="text-xs font-extrabold text-amber-800">Extra Breakfast (Data Extra Breakfast)</span>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="extQty" type="number" min="0" oninput="calcExtraTotal()" placeholder="Jumlah" class="px-2.5 py-2 text-xs rounded-xl border" />
+            <input id="extPrice" type="number" min="0" oninput="calcExtraTotal()" placeholder="Harga" class="px-2.5 py-2 text-xs rounded-xl border" />
+            <input id="extTotal" type="text" readonly placeholder="Total" class="px-2.5 py-2 text-xs rounded-xl border bg-slate-50 font-bold" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button onclick="closeInputModal()" class="px-3 py-2 rounded-xl border text-xs font-bold">Tutup</button>
+          <button id="saveModalBtn" onclick="confirmSaveModal()" class="px-4 py-2 rounded-xl text-white text-xs font-bold" style="background:#14569A">Simpan &amp; Konfirmasi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI -->
+  <div id="confirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/60 p-4">
+    <div class="bg-white rounded-2xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
+      <h4 class="text-sm font-extrabold">Konfirmasi</h4>
+      <p id="confirmText" class="text-xs text-slate-600"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirm()" class="px-3 py-1.5 rounded-xl border text-xs font-bold">Batal</button>
+        <button id="confirmOkBtn" class="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-[80] flex flex-col gap-2"></div>
+
+  <script>
+    const DEFAULT_FEATURES = [
+      { key: 'breakfast.read',     label: 'Breakfast (Lihat)',               mutating: false, group: 'Breakfast' },
+      { key: 'breakfast.write',    label: 'Breakfast (Input Used/Ext)',      mutating: true,  group: 'Breakfast' },
+      { key: 'sahur.read',         label: 'Sahur (Lihat)',                   mutating: false, group: 'Sahur' },
+      { key: 'sahur.write',        label: 'Sahur (Input Used/Ext)',          mutating: true,  group: 'Sahur' },
+      { key: 'notes.read',         label: 'Room Notes (Lihat)',              mutating: false, group: 'Room Notes' },
+      { key: 'notes.ack',          label: 'Room Notes (Konfirmasi)',         mutating: true,  group: 'Room Notes' },
+      { key: 'rekap.read',         label: 'Rekap (Lihat & Grafik)',          mutating: false, group: 'Rekap' },
+      { key: 'settings.autorefresh', label: 'Auto-Refresh (Toggle & Interval)',mutating: false, group: 'Pengaturan' },
+      { key: 'settings.dualmode',  label: 'Pengaturan (Koneksi Dual-Mode)',  mutating: false, group: 'Pengaturan' },
+      { key: 'settings.source',    label: 'Pengaturan (Data Source)',        mutating: true,  adminOnly: true, group: 'Pengaturan' },
+      { key: 'settings.users',     label: 'Pengaturan (Master User)',        mutating: true,  adminOnly: true, group: 'Pengaturan' }
+    ];
+
+    const QUICK_DEFAULT_ACCESS = ['breakfast.read', 'sahur.read', 'notes.read', 'rekap.read', 'settings.autorefresh'];
+
+    const THEMES = {
+      ocean:    { label: 'Ocean Blue',    bg: '#F4F7FA', surface: '#FFFFFF', soft: '#EDF3F8', soft2: '#E3ECF5', primary: '#14569A', dark: '#0D427B', accent: '#087BCB', ring: '#D6E9F8', border: '#DCE5EE' },
+      espresso: { label: 'Espresso',      bg: '#F7F4F1', surface: '#FFFFFF', soft: '#F3ECE6', soft2: '#E7DACD', primary: '#6B4423', dark: '#4E3018', accent: '#9A6B43', ring: '#EAD9C8', border: '#E4D8CC' },
+      green:    { label: 'Fresh Green',   bg: '#F3F8F5', surface: '#FFFFFF', soft: '#E8F4EC', soft2: '#D5EBD9', primary: '#15803D', dark: '#166534', accent: '#16A34A', ring: '#DCFCE7', border: '#CFE6D7' },
+      purple:   { label: 'Aurora Purple', bg: '#F6F4FB', surface: '#FFFFFF', soft: '#EFEBFB', soft2: '#E1D9F7', primary: '#6D28D9', dark: '#5B21B6', accent: '#7C3AED', ring: '#EDE9FE', border: '#DDD5F3' }
+    };
+
+    const DUAL_MODE_CFG = {
+      defaultApiUrl: 'https://script.google.com/macros/s/REPLACE_WITH_DEPLOYMENT_ID/exec',
+      apiUrlKey: 'fnb_api_url_v283',
+      tokenKey: 'fnb_session_token_v283'
+    };
+
+    const BF_MAP = Object.create(null);
+    const SAHUR_MAP = Object.create(null);
+    const AUTO_REFRESH_STORAGE_KEY = 'fnb_auto_refresh_v278';
+    const THEME_STORAGE_KEY = 'fnb_theme_v279';
+    const QUICK_ACCESS_STORAGE_KEY = 'fnb_quick_access_v279';
+
+    const STATE = {
+      data: null, users: [], editingUsername: '', bfFilter: 'all', bfView: 'compact',
+      activeTheme: 'ocean', primaryColor: '#14569A', token: '', isQuickSession: true,
+      transportMode: 'gas',
+      features: DEFAULT_FEATURES,
+      quickAccessList: QUICK_DEFAULT_ACCESS.slice(),
+      sourceLabels: { Dksrc1: 'Source 1 (Dksrc1)', Dksrc2: 'Source 2 (Dksrc2)' },
+      user: { username: 'fnb', displayName: 'F&B', role: 'STAFF', mode: 'READ_ONLY', accessList: QUICK_DEFAULT_ACCESS.slice() },
+      modalCtx: null, chartBf: null, chartSahur: null,
+      isRefreshing: false,
+      autoRefresh: { enabled: false, intervalMinutes: 5, timerId: null, lastSyncAt: null }
+    };
+
+    function registerServiceWorkerSafe_() {
+      if (!('serviceWorker' in navigator)) return;
+      if (window.self !== window.top) return;
+      const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (location.protocol !== 'https:' && !isLocal) return;
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      }, { once: true });
+    }
+
+    function detectTransportMode_() {
+      const params = new URLSearchParams(window.location.search);
+      const forced = (params.get('mode') || '').toLowerCase();
+      const hasGas = typeof google !== 'undefined' && google.script && google.script.run;
+      if (forced === 'api') return 'api';
+      if (forced === 'gas' && hasGas) return 'gas';
+      return hasGas ? 'gas' : 'api';
+    }
+
+    function getApiUrl_() {
+      const params = new URLSearchParams(window.location.search);
+      const qUrl = (params.get('api') || '').trim();
+      if (qUrl) return qUrl;
+      try {
+        return (localStorage.getItem(DUAL_MODE_CFG.apiUrlKey) || '').trim() || DUAL_MODE_CFG.defaultApiUrl;
+      } catch (_) {
+        return DUAL_MODE_CFG.defaultApiUrl;
+      }
+    }
+
+    function syncTransportBadge_() {
+      const mode = STATE.transportMode;
+      const badge = document.getElementById('transportBadge');
+      const label = document.getElementById('transportModeLabel');
+      const inp = document.getElementById('apiUrlInput');
+      if (badge) badge.textContent = mode === 'gas' ? 'GAS' : 'GITHUB API';
+      if (label) label.textContent = mode === 'gas' ? 'Google Sites (GAS)' : 'GitHub Pages (API)';
+      if (inp && document.activeElement !== inp) inp.value = getApiUrl_();
+    }
+
+    function saveApiUrlConfig() {
+      if (!can('settings.dualmode')) return toast('Akses ubah URL API tidak aktif untuk user ini.', 'error');
+      const inp = document.getElementById('apiUrlInput');
+      const val = (inp && inp.value || '').trim();
+      if (!val || !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(val)) {
+        return toast('Masukkan URL Web App Apps Script yang valid (.../exec).', 'error');
+      }
+      try { localStorage.setItem(DUAL_MODE_CFG.apiUrlKey, val); } catch (_) {}
+      syncTransportBadge_();
+      toast('URL API tersimpan. Memuat ulang data...', 'success');
+      loadDashboard(false);
+    }
+
+    function resetApiUrlConfig() {
+      if (!can('settings.dualmode')) return toast('Akses reset URL API tidak aktif untuk user ini.', 'error');
+      try { localStorage.removeItem(DUAL_MODE_CFG.apiUrlKey); } catch (_) {}
+      syncTransportBadge_();
+      toast('URL API direset ke default.');
+    }
+
+    function persistSessionToken_(token) {
+      STATE.token = token || '';
+      try {
+        if (token) {
+          localStorage.setItem(DUAL_MODE_CFG.tokenKey, token);
+          sessionStorage.removeItem(DUAL_MODE_CFG.tokenKey);
+        } else {
+          localStorage.removeItem(DUAL_MODE_CFG.tokenKey);
+          sessionStorage.removeItem(DUAL_MODE_CFG.tokenKey);
+        }
+      } catch (_) {}
+    }
+
+    function loadSavedSessionToken_() {
+      try {
+        return (localStorage.getItem(DUAL_MODE_CFG.tokenKey) || sessionStorage.getItem(DUAL_MODE_CFG.tokenKey) || '').trim();
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function mergeFeaturesWithAutoRefresh_(backendFeatures) {
+      const baseMap = new Map(DEFAULT_FEATURES.map(f => [f.key, Object.assign({}, f)]));
+      if (Array.isArray(backendFeatures)) {
+        backendFeatures.forEach(f => {
+          if (!f || !f.key) return;
+          const prev = baseMap.get(f.key) || {};
+          baseMap.set(f.key, Object.assign(prev, f, { group: prev.group || inferFeatureGroup_(f.key) }));
+        });
+      }
+      if (!baseMap.has('settings.autorefresh')) {
+        baseMap.set('settings.autorefresh', DEFAULT_FEATURES.find(f => f.key === 'settings.autorefresh'));
+      }
+      if (!baseMap.has('settings.dualmode')) {
+        baseMap.set('settings.dualmode', DEFAULT_FEATURES.find(f => f.key === 'settings.dualmode'));
+      }
+      return Array.from(baseMap.values());
+    }
+
+    function inferFeatureGroup_(key) {
+      const k = String(key || '');
+      if (k.startsWith('breakfast.')) return 'Breakfast';
+      if (k.startsWith('sahur.')) return 'Sahur';
+      if (k.startsWith('notes.')) return 'Room Notes';
+      if (k.startsWith('rekap.')) return 'Rekap';
+      return 'Pengaturan';
+    }
+
+    function loadQuickAccessPrefs_() {
+      try {
+        const raw = localStorage.getItem(QUICK_ACCESS_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) STATE.quickAccessList = parsed.filter(Boolean);
+      } catch (_) {}
+    }
+
+    function saveQuickAccessConfig() {
+      if (STATE.user.role !== 'ADMIN') return toast('Hanya ADMIN yang dapat mengubah akses akun Lanjut Cepat.', 'error');
+      const selected = Array.from(document.querySelectorAll('.quick-cb:checked')).map(cb => cb.value);
+      STATE.quickAccessList = selected;
+      try { localStorage.setItem(QUICK_ACCESS_STORAGE_KEY, JSON.stringify(selected)); } catch (_) {}
+      if (STATE.isQuickSession) {
+        STATE.user.accessList = selected.slice();
+        syncRoleUi();
+      }
+      toast('Akses akun Lanjut Cepat tersimpan.', 'success');
+    }
+
+    function renderQuickAccessChecks() {
+      const box = document.getElementById('quickAccessChecks');
+      if (!box) return;
+      const sel = new Set(STATE.quickAccessList || []);
+      const groups = ['Breakfast', 'Sahur', 'Room Notes', 'Rekap', 'Pengaturan'];
+      box.innerHTML = groups.map(g => {
+        const items = STATE.features.filter(f => (f.group || inferFeatureGroup_(f.key)) === g && !f.adminOnly);
+        if (!items.length) return '';
+        return `<div class="bg-slate-50 p-2.5 rounded-xl border space-y-1.5">
+          <div class="text-[11px] font-extrabold text-slate-700">${g}</div>
+          ${items.map(f => `
+            <label class="flex items-center gap-2 bg-white px-2.5 py-1.5 rounded-lg border cursor-pointer">
+              <input type="checkbox" class="quick-cb" value="${f.key}" ${sel.has('*') || sel.has(f.key) ? 'checked' : ''} />
+              <span class="font-semibold">${f.label}</span>
+            </label>`).join('')}
+        </div>`;
+      }).join('');
+    }
+
+    function syncFnbThemeElements_(t) {
+      ['.brand-mark', '#loginModalHeader', '#loginBtn', '#btnSaveApiUrl', '#btnSaveSourceLabels', '#btnSaveUser', '#btnSaveQuickAccess', '#inputModalHeader', '#saveModalBtn', '#btnRekapApply', '#btnChangePassSubmit'].forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => { el.style.backgroundColor = t.primary; });
+      });
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', t.primary);
+      const occBar = document.getElementById('kpiOccBar');
+      if (occBar) occBar.style.backgroundColor = t.primary;
+      const occPct = document.getElementById('kpiOccPct');
+      if (occPct) occPct.style.color = t.primary;
+
+      const activeSource = STATE.data && STATE.data.activeSource;
+      ['Dksrc1', 'Dksrc2'].forEach(src => {
+        const btn = document.getElementById(src === 'Dksrc1' ? 'btnSrc1' : 'btnSrc2');
+        if (!btn) return;
+        const isAct = activeSource === src;
+        btn.style.backgroundColor = isAct ? t.primary : '#FFFFFF';
+        btn.style.color = isAct ? '#FFFFFF' : '#334155';
+        btn.style.borderColor = isAct ? t.primary : '#CBD5E1';
+      });
+
+      document.querySelectorAll('.theme-choice-btn').forEach(btn => {
+        btn.setAttribute('aria-pressed', btn.dataset.theme === STATE.activeTheme ? 'true' : 'false');
+      });
+      const badge = document.getElementById('activeThemeBadge');
+      if (badge) badge.textContent = t.label;
+
+      syncViewToggleStyles();
+      syncAutoRefreshUi_();
+    }
+
+    function applyTheme(name, silent = false) {
+      const key = THEMES[name] ? name : 'ocean';
+      const t = THEMES[key];
+      const root = document.documentElement;
+      STATE.activeTheme = key;
+      STATE.primaryColor = t.primary;
+      root.style.setProperty('--ocean-bg', t.bg);
+      root.style.setProperty('--ocean-surface', t.surface);
+      root.style.setProperty('--ocean-soft', t.soft);
+      root.style.setProperty('--ocean-soft-2', t.soft2);
+      root.style.setProperty('--ocean-primary', t.primary);
+      root.style.setProperty('--ocean-primary-dark', t.dark);
+      root.style.setProperty('--ocean-accent', t.accent);
+      root.style.setProperty('--ocean-ring', t.ring);
+      root.style.setProperty('--ocean-border', t.border);
+      syncFnbThemeElements_(t);
+      try { localStorage.setItem(THEME_STORAGE_KEY, key); } catch (_) {}
+      if (STATE.chartBf) STATE.chartBf.data.datasets[0].backgroundColor = t.primary, STATE.chartBf.update();
+      if (!silent) toast(`Tema ${t.label} diterapkan.`, 'info');
+    }
+
+    function loadSavedTheme_() {
+      try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        applyTheme(saved && THEMES[saved] ? saved : 'ocean', true);
+      } catch (_) {
+        applyTheme('ocean', true);
+      }
+    }
+
+    function escapeAttr_(val) {
+      return String(val || '')
+        .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function syncHeaderStickyOffset() {
+      const header = document.getElementById('mainHeader');
+      if (!header) return;
+      const height = Math.ceil(header.getBoundingClientRect().height);
+      document.documentElement.style.setProperty('--header-sticky-offset', height + 'px');
+    }
+
+    function initHeaderStickyObserver() {
+      syncHeaderStickyOffset();
+      const header = document.getElementById('mainHeader');
+      if (header && typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => syncHeaderStickyOffset());
+        ro.observe(header);
+      }
+      window.addEventListener('resize', syncHeaderStickyOffset, { passive: true });
+    }
+
+    function setRefreshSpinning(isSpinning) {
+      STATE.isRefreshing = Boolean(isSpinning);
+      const btn = document.getElementById('refreshBtn');
+      if (!btn) return;
+      btn.classList.toggle('fnb-refresh-spinning', STATE.isRefreshing);
+      btn.disabled = STATE.isRefreshing;
+    }
+
+    function initLoginMobileFocusScroll() {
+      const modal = document.getElementById('loginModal');
+      if (!modal) return;
+      const inputs = ['loginUser', 'loginPass'].map(id => document.getElementById(id)).filter(Boolean);
+      let blurTimer = null;
+      const isMobileViewport = () => window.matchMedia('(max-width: 640px)').matches;
+
+      const syncKeyboardState = () => {
+        const isModalVisible = !modal.classList.contains('hidden');
+        if (!isModalVisible || !isMobileViewport()) {
+          modal.classList.remove('is-keyboard-open'); modal.style.height = ''; modal.style.top = '';
+          return;
+        }
+        const hasInputFocus = inputs.some(el => document.activeElement === el);
+        if (!hasInputFocus) {
+          modal.classList.remove('is-keyboard-open'); modal.style.height = ''; modal.style.top = '';
+          return;
+        }
+        modal.classList.add('is-keyboard-open');
+        const vv = window.visualViewport;
+        if (vv && vv.height > 180) {
+          modal.style.top = Math.max(0, Math.round(vv.offsetTop || 0)) + 'px';
+          modal.style.height = Math.min(window.innerHeight, Math.round(vv.height)) + 'px';
+        } else {
+          modal.style.top = '0px'; modal.style.height = '';
+        }
+      };
+
+      inputs.forEach(el => {
+        el.addEventListener('focus', () => { clearTimeout(blurTimer); syncKeyboardState(); setTimeout(syncKeyboardState, 160); setTimeout(syncKeyboardState, 420); });
+        el.addEventListener('blur', () => { clearTimeout(blurTimer); blurTimer = setTimeout(syncKeyboardState, 220); });
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncKeyboardState, { passive: true });
+        window.visualViewport.addEventListener('scroll', syncKeyboardState, { passive: true });
+      }
+      window.addEventListener('resize', syncKeyboardState, { passive: true });
+    }
+
+    function isAnyModalOpen_() {
+      return ['loginModal', 'changePassModal', 'inputModal', 'confirmModal'].some(id => {
+        const el = document.getElementById(id);
+        return el && !el.classList.contains('hidden');
+      });
+    }
+
+    function isUserTyping_() {
+      const el = document.activeElement;
+      if (!el) return false;
+      const tag = (el.tagName || '').toUpperCase();
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+    }
+
+    function loadAutoRefreshPrefs_() {
+      try {
+        const raw = localStorage.getItem(AUTO_REFRESH_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.enabled === 'boolean') STATE.autoRefresh.enabled = parsed.enabled;
+        if ([2, 3, 5].includes(Number(parsed.intervalMinutes))) STATE.autoRefresh.intervalMinutes = Number(parsed.intervalMinutes);
+      } catch (_) {}
+    }
+
+    function saveAutoRefreshPrefs_() {
+      try {
+        localStorage.setItem(AUTO_REFRESH_STORAGE_KEY, JSON.stringify({
+          enabled: STATE.autoRefresh.enabled,
+          intervalMinutes: STATE.autoRefresh.intervalMinutes
+        }));
+      } catch (_) {}
+    }
+
+    function syncAutoRefreshUi_() {
+      const { enabled, intervalMinutes, lastSyncAt } = STATE.autoRefresh;
+      const modeLabel = document.getElementById('autoRefreshModeLabel');
+      const sw = document.getElementById('autoRefreshSwitch');
+      const statusEl = document.getElementById('autoRefreshStatusText');
+      if (modeLabel) modeLabel.textContent = enabled ? 'Auto Refresh' : 'Manual';
+      if (sw) { sw.classList.toggle('is-on', enabled); sw.classList.toggle('is-off', !enabled); }
+      document.querySelectorAll('.ar-int-btn').forEach(btn => {
+        const active = Number(btn.dataset.arInterval) === intervalMinutes;
+        btn.style.backgroundColor = active ? STATE.primaryColor : '#FFFFFF';
+        btn.style.color = active ? '#FFFFFF' : '#334155';
+        btn.style.borderColor = active ? STATE.primaryColor : '#CBD5E1';
+      });
+      if (statusEl) {
+        const syncPart = lastSyncAt ? ` • Sync terakhir: ${lastSyncAt}` : '';
+        statusEl.textContent = enabled ? `Status: Auto Refresh aktif tiap ${intervalMinutes} menit (aman kuota)${syncPart}` : `Status: Manual (Auto-Refresh OFF)${syncPart}`;
+      }
+    }
+
+    function scheduleAutoRefresh_() {
+      if (STATE.autoRefresh.timerId) { clearInterval(STATE.autoRefresh.timerId); STATE.autoRefresh.timerId = null; }
+      if (!STATE.autoRefresh.enabled) return;
+      STATE.autoRefresh.timerId = setInterval(() => {
+        if (document.hidden || STATE.isRefreshing || isAnyModalOpen_() || isUserTyping_()) return;
+        loadDashboard(true);
+      }, STATE.autoRefresh.intervalMinutes * 60 * 1000);
+    }
+
+    function toggleAutoRefresh() {
+      if (!can('settings.autorefresh')) return toast('Akses Auto-Refresh tidak aktif untuk user ini.', 'error');
+      STATE.autoRefresh.enabled = !STATE.autoRefresh.enabled;
+      saveAutoRefreshPrefs_(); syncAutoRefreshUi_(); scheduleAutoRefresh_();
+      toast(STATE.autoRefresh.enabled ? `Auto-Refresh aktif (${STATE.autoRefresh.intervalMinutes} menit)` : 'Auto-Refresh dimatikan (Manual)');
+    }
+
+    function setAutoRefreshInterval(minutes) {
+      if (!can('settings.autorefresh')) return toast('Akses Auto-Refresh tidak aktif untuk user ini.', 'error');
+      if (![2, 3, 5].includes(Number(minutes))) return;
+      STATE.autoRefresh.intervalMinutes = Number(minutes);
+      saveAutoRefreshPrefs_(); syncAutoRefreshUi_(); scheduleAutoRefresh_();
+      toast(`Interval Auto-Refresh: ${minutes} menit`);
+    }
+
+    function callGs(fnName, args, onSuccess, onError) {
+      const callArgs = args || [];
+      const mode = STATE.transportMode || detectTransportMode_();
+
+      if (mode === 'gas' && typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(res => { try { onSuccess(res); } catch (err) { toast('Render error: ' + err.message, 'error'); } })
+          .withFailureHandler(err => {
+            const msg = (err && err.message) ? err.message : 'Gagal menghubungi server.';
+            if (onError) onError(msg); else toast(msg, 'error');
+          })[fnName].apply(null, callArgs);
+        return;
+      }
+
+      const endpoint = getApiUrl_();
+      if (!endpoint || endpoint.indexOf('REPLACE_WITH_DEPLOYMENT_ID') >= 0) {
+        const msg = 'URL Web App API belum dikonfigurasi. Buka Pengaturan untuk mengisi URL .../exec.';
+        if (onError) onError(msg); else toast(msg, 'error');
+        return;
+      }
+
+      fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: fnName, args: callArgs })
+      })
+        .then(r => {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        })
+        .then(res => { try { onSuccess(res); } catch (err) { toast('Render error: ' + err.message, 'error'); } })
+        .catch(err => {
+          const msg = (err && err.message) ? err.message : 'Gagal menghubungi API GitHub.';
+          if (onError) onError(msg); else toast(msg, 'error');
+        });
+    }
+
+    function can(key) {
+      const u = STATE.user;
+      const meta = STATE.features.find(f => f.key === key);
+      if (!meta) return false;
+      if (meta.adminOnly && u.role !== 'ADMIN') return false;
+      if (u.mode === 'FULL' && u.role === 'ADMIN') return true;
+      if (u.mode === 'READ_ONLY' && meta.mutating) return false;
+      const list = u.accessList || [];
+      return list.includes('*') || list.includes(key);
+    }
+
+    function toast(msg, type = 'info') {
+      const cls = type === 'error' ? 'bg-rose-700' : type === 'success' ? 'bg-emerald-700' : 'bg-slate-900';
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl text-white text-xs font-bold shadow-lg ${cls}`;
+      el.textContent = msg;
+      document.getElementById('toast').appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function syncAuthButton() {
+      const btn = document.getElementById('authActionBtn');
+      const cpBtn = document.getElementById('changePassBtn');
+      const hasAccountSession = Boolean(STATE.token && !STATE.isQuickSession);
+      btn.textContent = hasAccountSession ? 'Logout' : 'Login';
+      btn.className = hasAccountSession ? 'px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold' : 'px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold';
+      if (cpBtn) cpBtn.classList.toggle('hidden', !hasAccountSession);
+    }
+
+    function handleAuthButton() {
+      if (STATE.token && !STATE.isQuickSession) {
+        openConfirmModal(`Logout dari akun ${STATE.user.displayName}?`, () => {
+          closeConfirm();
+          const curToken = STATE.token;
+          resetToQuickSession();
+          callGs('fnbLogout', [curToken], () => { toast('Berhasil logout.', 'success'); openLogin(); }, () => { toast('Berhasil logout.', 'success'); openLogin(); });
+        });
+      } else openLogin();
+    }
+
+    function resetToQuickSession() {
+      persistSessionToken_('');
+      STATE.isQuickSession = true; STATE.users = []; cancelEditUser();
+      STATE.user = { username: 'fnb', displayName: 'F&B', role: 'STAFF', mode: 'READ_ONLY', accessList: (STATE.quickAccessList || QUICK_DEFAULT_ACCESS).slice() };
+      syncRoleUi(); renderNotes();
+    }
+
+    function openChangePassModal() {
+      if (!STATE.token || STATE.isQuickSession) return toast('Silakan login akun terlebih dahulu.', 'error');
+      document.getElementById('changePassUserHint').textContent = `${STATE.user.displayName} (${STATE.user.username})`;
+      document.getElementById('cpOldPass').value = '';
+      document.getElementById('cpNewPass').value = '';
+      document.getElementById('cpConfirmPass').value = '';
+      const m = document.getElementById('changePassModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeChangePassModal() {
+      const m = document.getElementById('changePassModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function submitChangePassword(e) {
+      e.preventDefault();
+      if (!STATE.token || STATE.isQuickSession) return toast('Sesi akun tidak aktif.', 'error');
+      const oldPass = document.getElementById('cpOldPass').value;
+      const newPass = document.getElementById('cpNewPass').value;
+      const confirmPass = document.getElementById('cpConfirmPass').value;
+      if (newPass.length < 4) return toast('Password baru minimal 4 karakter.', 'error');
+      if (newPass !== confirmPass) return toast('Konfirmasi password baru tidak cocok.', 'error');
+
+      const btn = document.getElementById('btnChangePassSubmit');
+      btn.disabled = true;
+      callGs('fnbChangeOwnPassword', [STATE.token, oldPass, newPass], res => {
+        btn.disabled = false;
+        if (!res || !res.success) return toast((res && res.message) || 'Gagal ganti password', 'error');
+        closeChangePassModal();
+        toast(res.message || 'Password berhasil diperbarui.', 'success');
+      }, msg => {
+        btn.disabled = false;
+        toast(msg, 'error');
+      });
+    }
+
+    function restoreSavedSession_(onDone) {
+      const savedToken = loadSavedSessionToken_();
+      if (!savedToken) { if (onDone) onDone(); return; }
+      callGs('fnbVerifySession', [savedToken], res => {
+        if (res && res.success && res.user) {
+          STATE.token = savedToken;
+          STATE.isQuickSession = false;
+          STATE.user = res.user;
+          STATE.features = mergeFeaturesWithAutoRefresh_(res.features);
+          syncRoleUi();
+          renderNotes();
+        } else {
+          persistSessionToken_('');
+        }
+        if (onDone) onDone();
+      }, () => {
+        if (onDone) onDone();
+      });
+    }
+
+    function syncViewToggleStyles() {
+      const compactBtn = document.getElementById('bfView-compact');
+      const cardBtn = document.getElementById('bfView-card');
+      const isCompact = STATE.bfView === 'compact';
+      compactBtn.style.backgroundColor = isCompact ? STATE.primaryColor : 'transparent';
+      compactBtn.style.color = isCompact ? '#FFFFFF' : '#475569';
+      cardBtn.style.backgroundColor = !isCompact ? STATE.primaryColor : 'transparent';
+      cardBtn.style.color = !isCompact ? '#FFFFFF' : '#475569';
+    }
+
+    function openLogin() { document.getElementById('loginModal').classList.remove('hidden'); document.getElementById('loginModal').classList.add('flex'); }
+    function closeLogin() {
+      const m = document.getElementById('loginModal');
+      m.classList.add('hidden'); m.classList.remove('flex', 'is-keyboard-open'); m.style.height = ''; m.style.top = '';
+    }
+    function quickFnb() { resetToQuickSession(); closeLogin(); toast('Masuk sebagai F&B (Read-Only)'); }
+    function submitLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn'); btn.disabled = true;
+      callGs('fnbLogin', [document.getElementById('loginUser').value, document.getElementById('loginPass').value], res => {
+        btn.disabled = false;
+        if (!res || !res.success) return toast((res && res.message) || 'Login gagal', 'error');
+        persistSessionToken_(res.token);
+        STATE.isQuickSession = false; STATE.user = res.user;
+        STATE.features = mergeFeaturesWithAutoRefresh_(res.features);
+        syncRoleUi(); closeLogin(); renderNotes();
+        toast(`Login sukses: ${res.user.displayName} (${res.user.mode})`, 'success');
+      }, msg => { btn.disabled = false; toast(msg, 'error'); });
+    }
+
+    function openConfirmModal(text, okFn) {
+      document.getElementById('confirmText').textContent = text;
+      document.getElementById('confirmOkBtn').onclick = okFn;
+      const cm = document.getElementById('confirmModal'); cm.classList.remove('hidden'); cm.classList.add('flex');
+    }
+    function closeConfirm() { const cm = document.getElementById('confirmModal'); cm.classList.add('hidden'); cm.classList.remove('flex'); }
+
+    function renderFeatureChecks(selectedList) {
+      const sel = new Set(selectedList || []);
+      const groups = ['Breakfast', 'Sahur', 'Room Notes', 'Rekap', 'Pengaturan'];
+      document.getElementById('featureChecks').innerHTML = groups.map(g => {
+        const items = STATE.features.filter(f => (f.group || inferFeatureGroup_(f.key)) === g);
+        if (!items.length) return '';
+        return `<div class="bg-white p-2.5 rounded-xl border space-y-1.5">
+          <div class="text-[11px] font-extrabold text-slate-700">${g}</div>
+          ${items.map(f => `
+            <label class="flex items-center gap-2 bg-slate-50 px-2.5 py-1.5 rounded-lg border cursor-pointer">
+              <input type="checkbox" class="feat-cb" value="${f.key}" ${sel.has('*') || sel.has(f.key) ? 'checked' : ''} />
+              <span class="font-semibold">${f.label}</span>
+            </label>`).join('')}
+        </div>`;
+      }).join('');
+    }
+
+    function applyPreset(kind) {
+      const modeEl = document.getElementById('uMode');
+      if (kind === 'readonly') { modeEl.value = 'READ_ONLY'; renderFeatureChecks(['breakfast.read', 'sahur.read', 'notes.read', 'rekap.read', 'settings.autorefresh']); }
+      else if (kind === 'ops') { modeEl.value = 'READ_WRITE'; renderFeatureChecks(['breakfast.read', 'breakfast.write', 'sahur.read', 'sahur.write', 'notes.read', 'notes.ack', 'settings.autorefresh']); }
+      else if (kind === 'all') renderFeatureChecks(STATE.features.map(f => f.key));
+      else renderFeatureChecks([]);
+    }
+    function syncModePreset() {
+      const m = document.getElementById('uMode').value;
+      if (m === 'FULL') applyPreset('all');
+      if (m === 'READ_ONLY') applyPreset('readonly');
+    }
+
+    function syncSourceLabelsUi() {
+      const labels = STATE.sourceLabels || { Dksrc1: 'Source 1 (Dksrc1)', Dksrc2: 'Source 2 (Dksrc2)' };
+      document.getElementById('btnSrc1').textContent = labels.Dksrc1 || 'Source 1 (Dksrc1)';
+      document.getElementById('btnSrc2').textContent = labels.Dksrc2 || 'Source 2 (Dksrc2)';
+      const inp1 = document.getElementById('src1LabelInput');
+      const inp2 = document.getElementById('src2LabelInput');
+      if (inp1 && document.activeElement !== inp1) inp1.value = labels.Dksrc1 || 'Source 1 (Dksrc1)';
+      if (inp2 && document.activeElement !== inp2) inp2.value = labels.Dksrc2 || 'Source 2 (Dksrc2)';
+    }
+
+    function syncRoleUi() {
+      const u = STATE.user;
+      document.getElementById('actorLabel').textContent = `${u.displayName} (${u.role} • ${u.mode})`;
+      syncAuthButton();
+      syncTransportBadge_();
+      document.getElementById('tabBtn-rekap').classList.toggle('hidden', !can('rekap.read'));
+
+      const canAutoRefresh = can('settings.autorefresh');
+      const canDualMode = can('settings.dualmode');
+      const canSource = can('settings.source');
+      const canUsers = u.role === 'ADMIN' && can('settings.users');
+      document.getElementById('autoRefreshBox').classList.toggle('hidden', !canAutoRefresh);
+      document.getElementById('dualModeBox').classList.toggle('hidden', !canDualMode);
+      document.getElementById('sourceAdminBox').classList.toggle('hidden', !canSource);
+      document.getElementById('sourceLabelBox').classList.toggle('hidden', !canSource);
+      document.getElementById('userAdminBox').classList.toggle('hidden', !canUsers);
+
+      ['apiUrlInput', 'btnSaveApiUrl', 'btnResetApiUrl'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !canDualMode;
+      });
+      ['btnSrc1', 'btnSrc2', 'btnImportExt', 'src1LabelInput', 'src2LabelInput', 'btnSaveSourceLabels'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !canSource;
+      });
+      if (!document.getElementById('featureChecks').innerHTML) renderFeatureChecks(['breakfast.read', 'sahur.read', 'notes.read', 'settings.autorefresh']);
+      if (canUsers) { renderQuickAccessChecks(); loadUsers(); }
+      syncHeaderStickyOffset();
+    }
+
+    function switchTab(t) {
+      ['breakfast', 'sahur', 'notes', 'rekap', 'settings'].forEach(k => {
+        document.getElementById('tab-' + k).classList.toggle('hidden', k !== t);
+        document.getElementById('tabBtn-' + k).classList.toggle('is-active', k === t);
+      });
+      if (t === 'rekap') loadRekap();
+      syncHeaderStickyOffset();
+    }
+
+    function renderKpi(res) {
+      const kpi = (res && res.kpi) || {};
+      const rooms = (res && res.bfRooms) || [];
+      const avail = Number(kpi.roomAvailable) || 59;
+      const occ = Number(kpi.occupancy) || 0;
+      const pct = Math.min(100, Math.round((occ / avail) * 100));
+
+      const bfPaxPure = kpi.totalBfPaxPure !== undefined ? Number(kpi.totalBfPaxPure) || 0 : rooms.reduce((a, b) => a + (Number(b.bfPax) || 0), 0);
+      const roomBfPure = kpi.totalRoomBfPure !== undefined ? Number(kpi.totalRoomBfPure) || 0 : rooms.filter(r => (Number(r.bfPax) || 0) > 0).length;
+      const roomOnly = Number(kpi.totalRoomOnly) || 0;
+      const extraBfPax = kpi.totalExtraBfPax !== undefined ? Number(kpi.totalExtraBfPax) || 0 : rooms.reduce((a, b) => a + (Number(b.extraBf) || 0), 0);
+      const extraBfRooms = kpi.totalExtraBfRooms !== undefined ? Number(kpi.totalExtraBfRooms) || 0 : rooms.filter(r => (Number(r.extraBf) || 0) > 0).length;
+
+      document.getElementById('kpiOcc').textContent = occ;
+      document.getElementById('kpiAvail').textContent = avail;
+      document.getElementById('kpiOccPct').textContent = pct + '%';
+      document.getElementById('kpiOccBar').style.width = pct + '%';
+      document.getElementById('kpiBfPax').textContent = bfPaxPure;
+      document.getElementById('kpiRoomBf').textContent = roomBfPure;
+      document.getElementById('kpiRoomOnly').textContent = roomOnly;
+      document.getElementById('kpiSahurPax').textContent = kpi.totalSahurPax || 0;
+      document.getElementById('kpiSahurSync').textContent = (res && res.sahurRows ? res.sahurRows.length : 0);
+      document.getElementById('kpiRemBfPax').textContent = kpi.totalRemainingBfPax || 0;
+      document.getElementById('kpiRemRoomBf').textContent = kpi.totalRemainingRoomBf || 0;
+      document.getElementById('kpiExtraBf').textContent = extraBfPax;
+      document.getElementById('kpiExtraBfRooms').textContent = extraBfRooms;
+      document.getElementById('kpiEB').textContent = Number(kpi.totalExtraBed) || 0;
+      document.getElementById('kpiEBRooms').textContent = Number(kpi.totalExtraBedRooms) || 0;
+      document.getElementById('kpiOO').textContent = kpi.outOfOrder || 0;
+    }
+
+    function loadDashboard(isAuto = false) {
+      if (STATE.isRefreshing) return;
+      setRefreshSpinning(true);
+      callGs('getDashboardData', [], res => {
+        setRefreshSpinning(false);
+        if (!res || !res.success) return toast((res && res.message) || 'Gagal load', 'error');
+        STATE.data = res;
+        STATE.autoRefresh.lastSyncAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        syncAutoRefreshUi_();
+        if (res.sourceLabels) STATE.sourceLabels = res.sourceLabels;
+        syncSourceLabelsUi();
+        const activeLabel = (STATE.sourceLabels && STATE.sourceLabels[res.activeSource]) || res.activeSource;
+        document.getElementById('headerDateText').textContent = `${res.dateDisplay} • Source: ${activeLabel}`;
+        document.getElementById('notesBadge').textContent = res.unreadNotes || 0;
+        renderKpi(res);
+        document.getElementById('sahurWindowText').textContent = res.isSahurWindow ? 'Jam Sahur Aktif (11:16–03:00 WIB)' : 'Di Luar Jam Sync Sahur (Input manual tetap aktif)';
+        syncFnbThemeElements_(THEMES[STATE.activeTheme] || THEMES.ocean);
+        setBfView(STATE.bfView);
+        renderSahur(); renderNotes();
+        syncHeaderStickyOffset();
+      }, msg => {
+        setRefreshSpinning(false);
+        if (!isAuto) toast(msg, 'error');
+      });
+    }
+
+    function isOoRoom_(r) {
+      const meal = String((r && r.meal) || '').trim().toUpperCase();
+      const status = String((r && r.status) || '').trim().toUpperCase();
+      return meal === 'O.O' || meal === 'OO' || status === 'O.O' || status === 'OO';
+    }
+
+    function updateBfFilterCounts_(rooms) {
+      const list = Array.isArray(rooms) ? rooms : [];
+      const remRoomCount = list.filter(r => (Number(r.totalPax) || 0) > 0 && (Number(r.remaining) || 0) > 0).length;
+      const ebfCount = list.filter(r => (Number(r.extraBf) || 0) > 0).length;
+      const ebCount = list.filter(r => (Number(r.extraBed) || 0) > 0).length;
+      const ooRoomsCount = list.filter(isOoRoom_).length;
+      const kpiOo = Number(STATE.data && STATE.data.kpi && STATE.data.kpi.outOfOrder) || 0;
+      const ooCount = ooRoomsCount > 0 ? ooRoomsCount : kpiOo;
+      const sahurCount = list.filter(r => (Number(r.sahurPax) || 0) > 0).length;
+
+      document.getElementById('filterBtn-rem-room').textContent = `Room BF Rem:${remRoomCount}`;
+      document.getElementById('filterBtn-ebf').textContent = `E-BF:${ebfCount}`;
+      document.getElementById('filterBtn-eb').textContent = `E-Bed:${ebCount}`;
+      document.getElementById('filterBtn-oo').textContent = `O.O:${ooCount}`;
+      document.getElementById('filterBtn-sahur').textContent = `Sahur:${sahurCount}`;
+    }
+
+    function setBfFilter(f) { STATE.bfFilter = f; document.querySelectorAll('[data-bf]').forEach(b => b.classList.toggle('is-active', b.dataset.bf === f)); renderBreakfast(); }
+    function setBfView(v) { STATE.bfView = v === 'card' ? 'card' : 'compact'; document.getElementById('bfCompact').classList.toggle('hidden', STATE.bfView !== 'compact'); document.getElementById('bfCard').classList.toggle('hidden', STATE.bfView !== 'card'); syncViewToggleStyles(); renderBreakfast(); }
+
+    function notifHtml(r) {
+      const out = [];
+      if (r.generalNote) out.push(`<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${r.generalAckStatus==='DONE'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">📝${r.generalAckStatus==='DONE'?'✓':'•'}</span>`);
+      if (r.sahurNote) out.push(`<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${r.sahurAckStatus==='DONE'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">🌙${r.sahurAckStatus==='DONE'?'✓':'•'}</span>`);
+      return out.join(' ');
+    }
+
+    function openBfModalByKey(key) { const r = BF_MAP[key]; if (r) openInputModal('BF', r); }
+    function openSahurModalByKey(key) { const r = SAHUR_MAP[key]; if (r) openInputModal('SAHUR', r); }
+
+    function renderBreakfast() {
+      const rooms = (STATE.data && STATE.data.bfRooms) || [];
+      updateBfFilterCounts_(rooms);
+      const q = (document.getElementById('bfSearch').value || '').toLowerCase().trim();
+      const list = rooms.filter(r => {
+        if (STATE.bfFilter === 'rem_room' && !((Number(r.totalPax) || 0) > 0 && (Number(r.remaining) || 0) > 0)) return false;
+        if (STATE.bfFilter === 'ebf' && !((Number(r.extraBf) || 0) > 0)) return false;
+        if (STATE.bfFilter === 'eb' && !((Number(r.extraBed) || 0) > 0)) return false;
+        if (STATE.bfFilter === 'oo' && !isOoRoom_(r)) return false;
+        if (STATE.bfFilter === 'sahur' && !((Number(r.sahurPax) || 0) > 0)) return false;
+        if (!q) return true;
+        return r.roomNo.toLowerCase().includes(q) || (r.guestName || '').toLowerCase().includes(q);
+      });
+      const leftList = list.filter(r => (r.side || 'left') === 'left');
+      const rightList = list.filter(r => r.side === 'right');
+
+      const toCompactRow = r => {
+        const key = `${r.side || 'left'}:${r.row}`; BF_MAP[key] = r;
+        const guestTitle = escapeAttr_(r.guestName || '-');
+        return `<tr onclick="openBfModalByKey('${key}')" class="cursor-pointer">
+          <td class="py-1.5 px-1.5 text-center whitespace-nowrap fnb-room-col">${r.roomNo}</td>
+          <td class="py-1.5 px-2 whitespace-nowrap col-guest" title="${guestTitle}">${r.guestName ? escapeAttr_(r.guestName) : '<span class="text-slate-400">-</span>'}</td>
+          <td class="py-1.5 px-1 text-center font-bold">${r.meal || '-'}</td>
+          <td class="py-1.5 px-1 text-center">${r.bfPax}</td>
+          <td class="py-1.5 px-1 text-center font-bold text-violet-700">${r.extraBed || 0}</td>
+          <td class="py-1.5 px-1 text-center text-amber-700 font-bold">${r.extraBf || 0}</td>
+          <td class="py-1.5 px-1 text-center font-bold">${r.used}</td>
+          <td class="py-1.5 px-1 text-center font-extrabold ${r.remaining>0?'text-rose-600':'text-emerald-700'}">${r.remaining}</td>
+          <td class="py-1.5 px-1 text-center whitespace-nowrap">${notifHtml(r)}</td>
+        </tr>`;
+      };
+
+      document.getElementById('bfLeftTitle').textContent = `Kolom Sisi Kiri (${leftList.length} kmr)`;
+      document.getElementById('bfRightTitle').textContent = `Kolom Sisi Kanan (${rightList.length} kmr)`;
+      document.getElementById('bfCompactLeftBody').innerHTML = leftList.map(toCompactRow).join('') || '<tr><td colspan="9" class="py-6 text-center text-slate-400">Kosong</td></tr>';
+      document.getElementById('bfCompactRightBody').innerHTML = rightList.map(toCompactRow).join('') || '<tr><td colspan="9" class="py-6 text-center text-slate-400">Kosong</td></tr>';
+
+      document.getElementById('bfCard').innerHTML = list.map(r => {
+        const key = `${r.side || 'left'}:${r.row}`; BF_MAP[key] = r;
+        return `<div onclick="openBfModalByKey('${key}')" class="room-card cursor-pointer bg-white rounded-2xl p-3.5 border space-y-1.5">
+          <div class="flex justify-between"><span class="font-extrabold text-sm">${r.roomNo}</span><div class="flex gap-1">${notifHtml(r)}</div></div>
+          <div class="text-xs font-bold truncate" title="${escapeAttr_(r.guestName || 'Kosong')}">${r.guestName || 'Kosong'}</div>
+          <div class="text-[11px] text-slate-500 flex justify-between"><span>Meal: <b>${r.meal||'-'}</b></span><span>Used <b>${r.used}</b> / Rem <b>${r.remaining}</b></span></div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderSahur() {
+      const rows = (STATE.data && STATE.data.sahurRows) || [];
+      document.getElementById('sahurBody').innerHTML = rows.length ? rows.map(r => {
+        const key = `sahur:${r.row}`; SAHUR_MAP[key] = r;
+        return `<tr onclick="openSahurModalByKey('${key}')" class="cursor-pointer hover:bg-teal-50/60">
+          <td class="py-2 px-3">${r.no}</td><td class="py-2 px-3 font-extrabold fnb-room-col">${r.roomNo}</td><td class="py-2 px-3 col-guest" title="${escapeAttr_(r.guestName)}">${r.guestName}</td>
+          <td class="py-2 px-2 text-center">${r.sahurPax}</td><td class="py-2 px-2 text-center font-bold text-teal-700">${r.extraSahur || 0}</td>
+          <td class="py-2 px-2 text-center font-bold">${r.used}</td><td class="py-2 px-2 text-center font-extrabold">${r.remaining}</td><td class="py-2 px-3">${r.note || '-'}</td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="8" class="py-6 text-center text-slate-400">Tidak ada data sahur.</td></tr>';
+    }
+
+    function renderNotes() {
+      const items = (STATE.data && STATE.data.notesItems) || [];
+      const allowAck = can('notes.ack');
+      document.getElementById('notesBody').innerHTML = items.length ? items.map(i => `
+        <tr>
+          <td class="py-2 px-3 font-extrabold fnb-room-col">${i.roomNo}</td><td class="py-2 px-3 col-guest">${i.guestName}</td>
+          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${i.scope==='SAHUR'?'bg-teal-100 text-teal-800':'bg-amber-100 text-amber-900'}">${i.scope}</span></td>
+          <td class="py-2 px-3">${i.note}</td>
+          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${i.ackStatus==='DONE'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${i.ackStatus}</span></td>
+          <td class="py-2 px-3 text-right">${i.ackStatus === 'DONE' ? '<span class="text-emerald-700 font-bold">✓ DONE</span>' : (allowAck ? `<button onclick="ackNote('${i.roomNo}','${i.scope}')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold">DONE</button>` : '<span class="text-slate-400 text-[11px]">Read-Only</span>')}</td>
+        </tr>`).join('') : '<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ada Room Notes.</td></tr>';
+    }
+
+    function ackNote(roomNo, scope) {
+      if (!can('notes.ack')) return toast('Akses konfirmasi Notes ditolak.', 'error');
+      callGs('ackRoomNote', [roomNo, scope, STATE.user.displayName || 'F&B', STATE.token], res => {
+        if (!res || !res.success) return toast((res && res.message) || 'Gagal ACK', 'error');
+        toast(`DONE: ${roomNo} [${scope}]`, 'success'); loadDashboard(false);
+      });
+    }
+
+    function openInputModal(mode, r) {
+      const writable = mode === 'BF' ? can('breakfast.write') : can('sahur.write');
+      STATE.modalCtx = { mode, r, writable };
+      document.getElementById('inputModalTitle').textContent = mode === 'BF' ? `Input Breakfast — Kamar ${r.roomNo}` : `Input Sahur — Kamar ${r.roomNo}`;
+      document.getElementById('inputModalGuest').textContent = `Kamar ${r.roomNo} • ${r.guestName || '-'}`;
+      document.getElementById('inpUsed').value = r.used || 0;
+      document.getElementById('inpUsed').disabled = !writable;
+      document.getElementById('extraLabelTitle').textContent = mode === 'BF' ? 'Extra Breakfast (Data Extra Breakfast)' : 'Extra Sahur (Data Extra Sahur)';
+      document.getElementById('extQty').value = ''; document.getElementById('extPrice').value = ''; document.getElementById('extTotal').value = '0';
+      document.getElementById('extraBox').classList.toggle('hidden', !writable);
+      document.getElementById('readOnlyBanner').classList.toggle('hidden', writable);
+      document.getElementById('saveModalBtn').classList.toggle('hidden', !writable);
+      const m = document.getElementById('inputModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeInputModal() { const m = document.getElementById('inputModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function calcExtraTotal() {
+      const q = Number(document.getElementById('extQty').value) || 0;
+      const p = Number(document.getElementById('extPrice').value) || 0;
+      document.getElementById('extTotal').value = (q * p).toLocaleString('id-ID');
+    }
+
+    function recalcBreakfastKpiLocal() {
+      if (!STATE.data || !Array.isArray(STATE.data.bfRooms)) return;
+      const rooms = STATE.data.bfRooms;
+      STATE.data.kpi.totalBfPaxPure = rooms.reduce((a, b) => a + (Number(b.bfPax) || 0), 0);
+      STATE.data.kpi.totalRoomBfPure = rooms.filter(r => (Number(r.bfPax) || 0) > 0).length;
+      STATE.data.kpi.totalRemainingBfPax = rooms.reduce((a, b) => a + (Number(b.remaining) || 0), 0);
+      STATE.data.kpi.totalRemainingRoomBf = rooms.filter(r => (Number(r.totalPax) || 0) > 0 && (Number(r.remaining) || 0) > 0).length;
+      STATE.data.kpi.totalExtraBfPax = rooms.reduce((a, b) => a + (Number(b.extraBf) || 0), 0);
+      STATE.data.kpi.totalExtraBfRooms = rooms.filter(r => (Number(r.extraBf) || 0) > 0).length;
+      renderKpi(STATE.data);
+    }
+
+    function confirmSaveModal() {
+      const { mode, r, writable } = STATE.modalCtx;
+      if (!writable) return toast('Mode Read-Only: tidak bisa menyimpan.', 'error');
+      const used = Math.max(0, Number(document.getElementById('inpUsed').value) || 0);
+      const extQty = Math.max(0, Number(document.getElementById('extQty').value) || 0);
+      const extPrice = Math.max(0, Number(document.getElementById('extPrice').value) || 0);
+
+      openConfirmModal(
+        `Simpan Used = ${used} untuk Kamar ${r.roomNo}` + (extQty > 0 ? ` serta Extra ${extQty} (Total ${(extQty*extPrice).toLocaleString('id-ID')})?` : '?'),
+        () => {
+          closeConfirm(); closeInputModal();
+          const actor = STATE.user.displayName || 'F&B';
+          const snapshot = JSON.parse(JSON.stringify(STATE.data || {}));
+
+          const rollback = msg => {
+            if (snapshot && snapshot.kpi) { STATE.data = snapshot; renderKpi(snapshot); setBfView(STATE.bfView); renderSahur(); }
+            toast(msg || 'Gagal simpan, data dikembalikan.', 'error');
+          };
+
+          if (mode === 'BF' && STATE.data && Array.isArray(STATE.data.bfRooms)) {
+            const target = STATE.data.bfRooms.find(x => x.roomNo === r.roomNo && (x.side || 'left') === (r.side || 'left'));
+            if (target) {
+              target.used = used;
+              target.extraBf = (Number(target.extraBf) || 0) + extQty;
+              target.totalPax = (Number(target.bfPax) || 0) + target.extraBf;
+              target.remaining = Math.max(0, target.totalPax - target.used);
+            }
+            recalcBreakfastKpiLocal(); setBfView(STATE.bfView);
+          } else if (mode === 'SAHUR' && STATE.data && Array.isArray(STATE.data.sahurRows)) {
+            const target = STATE.data.sahurRows.find(x => x.row === r.row);
+            if (target) {
+              target.used = used;
+              target.extraSahur = (Number(target.extraSahur) || 0) + extQty;
+              target.totalPax = (Number(target.sahurPax) || 0) + target.extraSahur;
+              target.remaining = Math.max(0, target.totalPax - target.used);
+            }
+            renderSahur();
+          }
+
+          const applyServerState = res => {
+            if (!res || !res.success) return rollback((res && res.message) || 'Gagal simpan');
+            STATE.data = res; renderKpi(res); setBfView(STATE.bfView); renderSahur();
+          };
+
+          if (mode === 'BF') {
+            callGs('saveBreakfastUsed', [{ roomNo: r.roomNo, side: r.side, row: r.row, used }, actor, STATE.token], res => {
+              if (!res || !res.success) return rollback((res && res.message) || 'Gagal simpan Used');
+              if (extQty > 0) {
+                callGs('saveExtraBreakfast', [{ roomNo: r.roomNo, guestName: r.guestName, qty: extQty, price: extPrice }, actor, STATE.token], res2 => {
+                  applyServerState(res2); if (res2 && res2.success) toast('Used & Extra Breakfast tersimpan!', 'success');
+                }, rollback);
+              } else { applyServerState(res); toast('Used Breakfast tersimpan!', 'success'); }
+            }, rollback);
+          } else {
+            callGs('saveSahurUsed', [{ row: r.row, used }, actor, STATE.token], res => {
+              if (!res || !res.success) return rollback((res && res.message) || 'Gagal simpan Used');
+              if (extQty > 0) {
+                callGs('saveExtraSahur', [{ roomNo: r.roomNo, guestName: r.guestName, qty: extQty, price: extPrice }, actor, STATE.token], res2 => {
+                  applyServerState(res2); if (res2 && res2.success) toast('Used & Extra Sahur tersimpan!', 'success');
+                }, rollback);
+              } else { applyServerState(res); toast('Used Sahur tersimpan!', 'success'); }
+            }, rollback);
+          }
+        }
+      );
+    }
+
+    function setSource(src) { callGs('setActiveSource', [STATE.token, src], res => { toast(res.message || 'Sumber diperbarui', res.success ? 'success' : 'error'); loadDashboard(false); }); }
+    function saveSourceLabels(e) {
+      e.preventDefault();
+      if (!can('settings.source')) return toast('Hanya ADMIN yang dapat mengubah label source.', 'error');
+      const l1 = document.getElementById('src1LabelInput').value.trim();
+      const l2 = document.getElementById('src2LabelInput').value.trim();
+      callGs('setSourceLabels', [STATE.token, l1, l2], res => {
+        if (!res || !res.success) return toast((res && res.message) || 'Gagal simpan label', 'error');
+        STATE.sourceLabels = res.sourceLabels || { Dksrc1: l1, Dksrc2: l2 };
+        syncSourceLabelsUi(); toast(res.message || 'Label Data Source tersimpan.', 'success'); loadDashboard(false);
+      });
+    }
+    function runImportNow() { setRefreshSpinning(true); callGs('importExternalSources', [], res => { setRefreshSpinning(false); toast(res.success ? 'Import eksternal selesai.' : res.message, res.success ? 'success' : 'error'); loadDashboard(false); }, msg => { setRefreshSpinning(false); toast(msg, 'error'); }); }
+
+    function loadUsers() {
+      callGs('fnbListUsers', [STATE.token], res => {
+        if (!res || !res.success) return;
+        STATE.features = mergeFeaturesWithAutoRefresh_(res.features);
+        STATE.users = res.users || [];
+        renderFeatureChecks(STATE.editingUsername ? ((STATE.users.find(x => x.username === STATE.editingUsername) || {}).accessList || []) : ['breakfast.read', 'sahur.read', 'notes.read', 'settings.autorefresh']);
+        renderQuickAccessChecks(); renderActiveUsersBox();
+      });
+    }
+    function renderActiveUsersBox() {
+      const users = STATE.users || [];
+      document.getElementById('userActiveSummary').textContent = `${users.filter(u => u.active).length} Aktif / ${users.length} Total`;
+      document.getElementById('usersList').innerHTML = users.length ? users.map(u => {
+        const isSelf = String(u.username || '').toLowerCase() === String(STATE.user.username || '').toLowerCase();
+        return `<div class="py-2.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/70 px-2 rounded-xl">
+          <div onclick="startEditUser('${encodeURIComponent(u.username)}')" class="cursor-pointer flex-1 min-w-[220px]">
+            <div class="flex items-center gap-2"><b class="text-slate-900">${u.username}</b><span class="text-slate-500">(${u.displayName})</span><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-[#14569A]">${u.role} • ${u.mode}</span><span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${u.active ? 'AKTIF' : 'NON-AKTIF'}</span></div>
+            <div class="text-[11px] text-slate-500 mt-0.5 truncate max-w-2xl">${(u.accessList || []).join(', ') || '-'}</div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="toggleUserActive('${encodeURIComponent(u.username)}', ${!u.active})"><span class="switch-track ${u.active ? 'is-on' : 'is-off'}"><span class="switch-thumb"></span></span></button>
+            <button type="button" onclick="startEditUser('${encodeURIComponent(u.username)}')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold">Edit</button>
+            <button type="button" ${isSelf ? 'disabled' : ''} onclick="deleteUserConfirm('${encodeURIComponent(u.username)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 text-[11px] font-bold disabled:opacity-40">Hapus</button>
+          </div>
+        </div>`;
+      }).join('') : '<div class="py-4 text-center text-slate-400">Belum ada user.</div>';
+    }
+    function startEditUser(enc) {
+      const target = decodeURIComponent(enc).toLowerCase();
+      const u = (STATE.users || []).find(x => String(x.username).toLowerCase() === target);
+      if (!u) return;
+      STATE.editingUsername = u.username;
+      document.getElementById('uName').value = u.username; document.getElementById('uName').disabled = true;
+      document.getElementById('uDisp').value = u.displayName; document.getElementById('uRole').value = u.role; document.getElementById('uMode').value = u.mode;
+      document.getElementById('uPass').value = ''; document.getElementById('btnSaveUser').textContent = 'Update User';
+      document.getElementById('userFormTitle').textContent = `Edit User — ${u.username}`; document.getElementById('btnCancelEdit').classList.remove('hidden');
+      renderFeatureChecks(u.accessList || []);
+    }
+    function cancelEditUser() {
+      STATE.editingUsername = '';
+      document.getElementById('uName').disabled = false; document.getElementById('uName').value = ''; document.getElementById('uDisp').value = '';
+      document.getElementById('uRole').value = 'STAFF'; document.getElementById('uMode').value = 'READ_ONLY'; document.getElementById('uPass').value = '';
+      document.getElementById('btnSaveUser').textContent = 'Simpan User'; document.getElementById('userFormTitle').textContent = 'Data User & Dynamic Access List (Master User)';
+      document.getElementById('btnCancelEdit').classList.add('hidden'); renderFeatureChecks(['breakfast.read', 'sahur.read', 'notes.read', 'settings.autorefresh']);
+    }
+    function saveUser(e) {
+      e.preventDefault();
+      const username = STATE.editingUsername || document.getElementById('uName').value.trim();
+      const checked = Array.from(document.querySelectorAll('.feat-cb:checked')).map(cb => cb.value);
+      const payload = { username, displayName: document.getElementById('uDisp').value.trim(), role: document.getElementById('uRole').value, mode: document.getElementById('uMode').value, password: document.getElementById('uPass').value, accessList: checked.join(','), active: true };
+      openConfirmModal(STATE.editingUsername ? `Update user ${username}?` : `Simpan user baru ${username}?`, () => {
+        closeConfirm();
+        callGs('fnbUpsertUser', [STATE.token, payload], res => { if (!res || !res.success) return toast(res.message || 'Gagal simpan user', 'error'); STATE.users = res.users || []; renderActiveUsersBox(); cancelEditUser(); toast('User tersimpan.', 'success'); });
+      });
+    }
+    function toggleUserActive(enc, nextActive) {
+      const username = decodeURIComponent(enc);
+      openConfirmModal(`Ubah status user ${username}?`, () => { closeConfirm(); callGs('fnbSetUserActive', [STATE.token, username, nextActive], res => { if (!res || !res.success) return toast(res.message || 'Gagal', 'error'); STATE.users = res.users || []; renderActiveUsersBox(); }); });
+    }
+    function deleteUserConfirm(enc) {
+      const username = decodeURIComponent(enc);
+      openConfirmModal(`Hapus permanen user ${username}?`, () => { closeConfirm(); callGs('fnbDeleteUser', [STATE.token, username], res => { if (!res || !res.success) return toast(res.message || 'Gagal', 'error'); STATE.users = res.users || []; if (STATE.editingUsername.toLowerCase() === username.toLowerCase()) cancelEditUser(); renderActiveUsersBox(); }); });
+    }
+
+    function loadRekap() {
+      if (!can('rekap.read')) return;
+      callGs('getRekapV2', [document.getElementById('rkStart').value, document.getElementById('rkEnd').value], res => {
+        if (!res || !res.success) return;
+        const fill = (id, d) => {
+          const headers = (d && d.headers) || [];
+          const rows = (d && d.rows) || [];
+          document.getElementById(id).innerHTML = '<thead><tr class="border-b">' + headers.map(h => `<th class="p-1.5 text-left">${h}</th>`).join('') + '</tr></thead><tbody>' +
+            (rows.length ? rows.slice(0, 50).map(r => '<tr class="border-b">' + r.map(c => `<td class="p-1.5">${c}</td>`).join('') + '</tr>').join('') : '<tr><td colspan="6" class="p-3 text-center text-slate-400">Tidak ada data</td></tr>') + '</tbody>';
+        };
+        fill('tblDataBfRekap', res.dataBreakfast); fill('tblBfRekap', res.dataExtraBreakfast);
+        fill('tblDataSahurRekap', res.dataSahur); fill('tblSahurRekap', res.dataExtraSahur);
+        if (STATE.chartBf) STATE.chartBf.destroy();
+        if (STATE.chartSahur) STATE.chartSahur.destroy();
+        const primary = (THEMES[STATE.activeTheme] || THEMES.ocean).primary;
+        STATE.chartBf = new Chart(document.getElementById('chartBf'), { type: 'bar', data: { labels: res.dataBreakfast.rows.map(r => r[0]), datasets: [{ label: 'BF Pax', data: res.dataBreakfast.rows.map(r => Number(r[2]) || 0), backgroundColor: primary }] }, options: { responsive: true, maintainAspectRatio: false } });
+        STATE.chartSahur = new Chart(document.getElementById('chartSahur'), { type: 'bar', data: { labels: res.dataSahur.rows.map(r => r[0]), datasets: [{ label: 'Sahur Pax', data: res.dataSahur.rows.map(r => Number(r[2]) || 0), backgroundColor: '#0F766E' }] }, options: { responsive: true, maintainAspectRatio: false } });
+      });
+    }
+
+    registerServiceWorkerSafe_();
+
+    window.addEventListener('DOMContentLoaded', () => {
+      STATE.transportMode = detectTransportMode_();
+      const now = new Date();
+      document.getElementById('rkStart').value = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10);
+      document.getElementById('rkEnd').value = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10);
+      loadSavedTheme_();
+      loadQuickAccessPrefs_();
+      STATE.user.accessList = (STATE.quickAccessList || QUICK_DEFAULT_ACCESS).slice();
+      loadAutoRefreshPrefs_();
+      syncAutoRefreshUi_();
+      scheduleAutoRefresh_();
+      initHeaderStickyObserver();
+      initLoginMobileFocusScroll();
+      syncSourceLabelsUi();
+      syncViewToggleStyles();
+      syncRoleUi();
+      restoreSavedSession_(() => {
+        loadDashboard(false);
+      });
+    });
+  </script>
+</body>
+</html>
