@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>SVG to PNG Converter (FnB PWA)</title>
+</head>
+<body style="font-family: system-ui; padding: 24px;">
+  <h3>Generator PNG PWA (192x192 &amp; 512x512)</h3>
+  <input id="svgFile" type="file" accept=".svg,image/svg+xml" />
+  <div id="links" style="margin-top: 16px; display: flex; gap: 12px;"></div>
+
+  <script>
+    const sizes = [192, 512];
+    const linksBox = document.getElementById('links');
+
+    async function renderPng(svgText, size) {
+      const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+
+      return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    }
+
+    document.getElementById('svgFile').addEventListener('change', async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      linksBox.innerHTML = '';
+
+      for (const size of sizes) {
+        const pngBlob = await renderPng(text, size);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(pngBlob);
+        a.download = `icon-${size}.png`;
+        a.textContent = `Download icon-${size}.png`;
+        linksBox.appendChild(a);
+      }
+    });
+  </script>
+</body>
+</html>

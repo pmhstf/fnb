@@ -1,1 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FnB Notes Icon">
+  <defs>
+    <linearGradient id="fnbBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D6FC2" />
+      <stop offset="100%" stop-color="#0D427B" />
+    </linearGradient>
+  </defs>
 
+  
+  <rect width="512" height="512" rx="112" fill="url(#fnbBg)" />
+
+  
+  <rect x="34" y="34" width="444" height="444" rx="88" fill="none" stroke="#D6E9F8" stroke-opacity="0.28" stroke-width="6" />
+
+  
+  <path d="M128 318a128 128 0 0 1 256 0v22H128v-22z" fill="#FFFFFF" />
+  <path d="M236 176a20 20 0 1 1 40 0v18h-40v-18z" fill="#E3ECF5" />
+  <rect x="104" y="356" width="304" height="26" rx="13" fill="#D6E9F8" />
+
+  
+  <text x="256" y="294" text-anchor="middle" font-family="Plus Jakarta Sans, system-ui, Arial, sans-serif" font-size="78" font-weight="800" fill="#14569A" letter-spacing="2">F&amp;B</text>
+</svg>
