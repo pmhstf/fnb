@@ -162,7 +162,10 @@
           <div class="flex items-center gap-2">
             <h1 class="text-base font-extrabold text-slate-900">FnB Dashboard v2.8.3</h1>
           </div>
-          <p class="text-[11px] text-slate-500" id="headerDateText">Memuat...</p>
+		   <div class="flex items-center gap-2 flex-wrap">
+				<p class="text-[11px] text-slate-500 truncate" id="headerDateText">Memuat...</p>
+				<span id="actorLabel" class="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 border shrink-0 whitespace-nowrap">FnB</span>
+			</div>
         </div>
       </div>
 
@@ -177,7 +180,6 @@
       </nav>
 
       <div class="flex items-center gap-2">
-        <span id="actorLabel" class="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 border">FnB</span>
         <button id="changePassBtn" onclick="openChangePassModal()" class="hidden px-2.5 py-2 rounded-xl border bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">Ganti Sandi</button>
         <button id="installPwaBtn" type="button" onclick="installPwaApp()" class="hidden px-2.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#14569A] text-xs font-extrabold whitespace-nowrap">
           Install App
@@ -600,7 +602,7 @@
       features: DEFAULT_FEATURES,
       quickAccessList: QUICK_DEFAULT_ACCESS.slice(),
       sourceLabels: { Dksrc1: 'Source 1 (Dksrc1)', Dksrc2: 'Source 2 (Dksrc2)' },
-      user: { username: 'fnb', displayName: 'F&B', role: 'STAFF', mode: 'READ_ONLY', accessList: QUICK_DEFAULT_ACCESS.slice() },
+      user: { username: 'fnb', displayName: 'FnB', role: 'STAFF', mode: 'READ_ONLY', accessList: QUICK_DEFAULT_ACCESS.slice() },
       modalCtx: null, chartBf: null, chartSahur: null,
       isRefreshing: false,
       autoRefresh: { enabled: false, intervalMinutes: 5, timerId: null, lastSyncAt: null }
@@ -1215,7 +1217,7 @@
 
     function syncRoleUi() {
       const u = STATE.user;
-      document.getElementById('actorLabel').textContent = `${u.displayName} (${u.role})`;
+      document.getElementById('actorLabel').textContent = `${u.displayName}`;
       syncAuthButton();
       syncInstallPwaButton_();
       syncTransportBadge_();
@@ -1296,7 +1298,7 @@
         if (res.sourceLabels) STATE.sourceLabels = res.sourceLabels;
         syncSourceLabelsUi();
         const activeLabel = (STATE.sourceLabels && STATE.sourceLabels[res.activeSource]) || res.activeSource;
-        document.getElementById('headerDateText').textContent = `${res.dateDisplay} • Source: ${activeLabel}`;
+        document.getElementById('headerDateText').textContent = `${res.dateDisplay} • `;
         document.getElementById('notesBadge').textContent = res.unreadNotes || 0;
         renderKpi(res);
         document.getElementById('sahurWindowText').textContent = res.isSahurWindow ? 'Jam Sahur Aktif (11:16–03:00 WIB)' : 'Di Luar Jam Sync Sahur (Input manual tetap aktif)';
