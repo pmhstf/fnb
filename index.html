@@ -1215,7 +1215,7 @@
 
     function syncRoleUi() {
       const u = STATE.user;
-      document.getElementById('actorLabel').textContent = `${u.displayName} (${u.role} • ${u.mode})`;
+      document.getElementById('actorLabel').textContent = `${u.displayName} (${u.role})`;
       syncAuthButton();
       syncInstallPwaButton_();
       syncTransportBadge_();
