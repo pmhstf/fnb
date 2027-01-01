@@ -161,10 +161,9 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-base font-extrabold text-slate-900">FnB Dashboard v2.8.3</h1>
-          <div class="flex items-center gap-2 flex-wrap">
-            <p class="text-[11px] text-slate-500" id="headerDateText">Memuat...</p>
-		    <span id="actorLabel" class="text-[11px] text-slate-500 truncate rounded-xl bg-slate-100 border shrink-0 whitespace-nowrap">FnB</span>
-         </div>
+          </div>
+          <p class="text-[11px] text-slate-500" id="headerDateText">Memuat...</p>
+        </div>
       </div>
 
       <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-0.5 overflow-x-auto">
@@ -1242,7 +1241,7 @@
 
     function syncRoleUi() {
       const u = STATE.user;
-      document.getElementById('actorLabel').textContent = `${u.displayName}`;
+      document.getElementById('actorLabel').textContent = `${u.displayName} (${u.role} • ${u.mode})`;
       syncAuthButton();
       syncInstallPwaButton_();
       syncTransportBadge_();
@@ -1323,7 +1322,7 @@
         if (res.sourceLabels) STATE.sourceLabels = res.sourceLabels;
         syncSourceLabelsUi();
         const activeLabel = (STATE.sourceLabels && STATE.sourceLabels[res.activeSource]) || res.activeSource;
-        document.getElementById('headerDateText').textContent = `${res.dateDisplay} • ${u.displayName}`;
+        document.getElementById('headerDateText').textContent = `${res.dateDisplay} • Source: ${activeLabel}`;
         document.getElementById('notesBadge').textContent = res.unreadNotes || 0;
         renderKpi(res);
         document.getElementById('sahurWindowText').textContent = res.isSahurWindow ? 'Jam Sahur Aktif (11:16–03:00 WIB)' : 'Di Luar Jam Sync Sahur (Input manual tetap aktif)';
