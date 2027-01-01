@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png?v=2">
   <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=2">
-  <title>FnB Dashboard v2.8.4</title>
+  <title>FnB Dashboard v2.8.3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -162,10 +162,7 @@
           <div class="flex items-center gap-2">
             <h1 class="text-base font-extrabold text-slate-900">FnB Dashboard v2.8.3</h1>
           </div>
-		   <div class="flex items-center gap-2 flex-wrap">
-				<p class="text-[11px] text-slate-500 truncate" id="headerDateText">Memuat...</p>
-				<span id="actorLabel" class="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 border shrink-0 whitespace-nowrap">FnB</span>
-			</div>
+          <p class="text-[11px] text-slate-500" id="headerDateText">Memuat...</p>
         </div>
       </div>
 
@@ -180,7 +177,7 @@
       </nav>
 
       <div class="flex items-center gap-2">
-        <button id="changePassBtn" onclick="openChangePassModal()" class="hidden px-2.5 py-2 rounded-xl border bg-white hover:bg-slate-50 text-xs font-bold text-slate-700">Ganti Sandi</button>
+        <span id="actorLabel" class="text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 border">FnB</span>
         <button id="installPwaBtn" type="button" onclick="installPwaApp()" class="hidden px-2.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#14569A] text-xs font-extrabold whitespace-nowrap">
           Install App
         </button>
@@ -395,6 +392,16 @@
         </div>
       </div>
 
+      <div id="changePassSettingsBox" class="bg-white rounded-2xl p-4 border space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold">Ganti Sandi Mandiri</h3>
+            <p id="changePassSettingsHint" class="text-[11px] text-slate-500">Ubah password akun yang sedang login. Mode Lanjut Cepat (FnB) tidak memiliki password.</p>
+          </div>
+          <button id="changePassBtn" type="button" onclick="openChangePassModal()" class="px-3.5 py-2 rounded-xl text-white text-xs font-extrabold disabled:opacity-40" style="background:#14569A">Ganti Sandi</button>
+        </div>
+      </div>
+
       <div id="autoRefreshBox" class="bg-white rounded-2xl p-4 border space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -571,10 +578,11 @@
       { key: 'settings.autorefresh', label: 'Auto-Refresh (Toggle & Interval)',mutating: false, group: 'Pengaturan' },
       { key: 'settings.dualmode',  label: 'Pengaturan (Koneksi Dual-Mode)',  mutating: false, group: 'Pengaturan' },
       { key: 'settings.source',    label: 'Pengaturan (Data Source)',        mutating: true,  adminOnly: true, group: 'Pengaturan' },
-      { key: 'settings.users',     label: 'Pengaturan (Master User)',        mutating: true,  adminOnly: true, group: 'Pengaturan' }
+      { key: 'settings.users',     label: 'Pengaturan (Master User)',        mutating: true,  adminOnly: true, group: 'Pengaturan' },
+      { key: 'account.password',   label: 'Ganti Sandi Mandiri (Akun)',      mutating: false, group: 'Pengaturan' }
     ];
 
-    const QUICK_DEFAULT_ACCESS = ['breakfast.read', 'sahur.read', 'notes.read', 'rekap.read', 'settings.autorefresh'];
+    const QUICK_DEFAULT_ACCESS = ['breakfast.read', 'sahur.read', 'notes.read', 'rekap.read'];
 
     const THEMES = {
       ocean:    { label: 'Ocean Blue',    bg: '#F4F7FA', surface: '#FFFFFF', soft: '#EDF3F8', soft2: '#E3ECF5', primary: '#14569A', dark: '#0D427B', accent: '#087BCB', ring: '#D6E9F8', border: '#DCE5EE' },
@@ -602,7 +610,7 @@
       features: DEFAULT_FEATURES,
       quickAccessList: QUICK_DEFAULT_ACCESS.slice(),
       sourceLabels: { Dksrc1: 'Source 1 (Dksrc1)', Dksrc2: 'Source 2 (Dksrc2)' },
-      user: { username: 'fnb', displayName: 'FnB', role: 'STAFF', mode: 'READ_ONLY', accessList: QUICK_DEFAULT_ACCESS.slice() },
+      user: { username: 'fnb', displayName: 'F&B', role: 'STAFF', mode: 'READ_ONLY', accessList: QUICK_DEFAULT_ACCESS.slice() },
       modalCtx: null, chartBf: null, chartSahur: null,
       isRefreshing: false,
       autoRefresh: { enabled: false, intervalMinutes: 5, timerId: null, lastSyncAt: null }
@@ -1057,10 +1065,26 @@
     function syncAuthButton() {
       const btn = document.getElementById('authActionBtn');
       const cpBtn = document.getElementById('changePassBtn');
+      const cpHint = document.getElementById('changePassSettingsHint');
       const hasAccountSession = Boolean(STATE.token && !STATE.isQuickSession);
+      const allowedByAccess = hasAccountSession && can('account.password');
       btn.textContent = hasAccountSession ? 'Logout' : 'Login';
       btn.className = hasAccountSession ? 'px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold' : 'px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold';
-      if (cpBtn) cpBtn.classList.toggle('hidden', !hasAccountSession);
+      if (cpBtn) {
+        cpBtn.disabled = !allowedByAccess;
+        cpBtn.title = !hasAccountSession
+          ? 'Login akun terlebih dahulu untuk ganti sandi'
+          : (!allowedByAccess ? 'Akses ganti sandi dinonaktifkan di Master User' : 'Buka form ganti sandi');
+      }
+      if (cpHint) {
+        if (!hasAccountSession) {
+          cpHint.textContent = 'Mode Lanjut Cepat (FnB) tidak memiliki password. Login akun untuk mengganti sandi.';
+        } else if (!allowedByAccess) {
+          cpHint.textContent = 'Opsi ganti sandi mandiri dinonaktifkan untuk akun ini oleh Master User.';
+        } else {
+          cpHint.textContent = `Akun aktif: ${STATE.user.displayName} (${STATE.user.username}). Klik tombol untuk mengganti sandi.`;
+        }
+      }
     }
 
     function handleAuthButton() {
@@ -1217,7 +1241,7 @@
 
     function syncRoleUi() {
       const u = STATE.user;
-      document.getElementById('actorLabel').textContent = `${u.displayName}`;
+      document.getElementById('actorLabel').textContent = `${u.displayName} (${u.role} • ${u.mode})`;
       syncAuthButton();
       syncInstallPwaButton_();
       syncTransportBadge_();
@@ -1298,7 +1322,7 @@
         if (res.sourceLabels) STATE.sourceLabels = res.sourceLabels;
         syncSourceLabelsUi();
         const activeLabel = (STATE.sourceLabels && STATE.sourceLabels[res.activeSource]) || res.activeSource;
-        document.getElementById('headerDateText').textContent = `${res.dateDisplay} • `;
+        document.getElementById('headerDateText').textContent = `${res.dateDisplay} • Source: ${activeLabel}`;
         document.getElementById('notesBadge').textContent = res.unreadNotes || 0;
         renderKpi(res);
         document.getElementById('sahurWindowText').textContent = res.isSahurWindow ? 'Jam Sahur Aktif (11:16–03:00 WIB)' : 'Di Luar Jam Sync Sahur (Input manual tetap aktif)';
@@ -1553,21 +1577,56 @@
     }
     function renderActiveUsersBox() {
       const users = STATE.users || [];
-      document.getElementById('userActiveSummary').textContent = `${users.filter(u => u.active).length} Aktif / ${users.length} Total`;
-      document.getElementById('usersList').innerHTML = users.length ? users.map(u => {
-        const isSelf = String(u.username || '').toLowerCase() === String(STATE.user.username || '').toLowerCase();
-        return `<div class="py-2.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/70 px-2 rounded-xl">
-          <div onclick="startEditUser('${encodeURIComponent(u.username)}')" class="cursor-pointer flex-1 min-w-[220px]">
-            <div class="flex items-center gap-2"><b class="text-slate-900">${u.username}</b><span class="text-slate-500">(${u.displayName})</span><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-[#14569A]">${u.role} • ${u.mode}</span><span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${u.active ? 'AKTIF' : 'NON-AKTIF'}</span></div>
+      const quickList = (STATE.quickAccessList || []).filter(k => {
+        const meta = STATE.features.find(f => f.key === k);
+        return meta && !meta.adminOnly;
+      });
+      const quickEntry = {
+        username: 'fnb',
+        displayName: 'FnB Lanjut Cepat',
+        role: 'QUICK',
+        mode: 'READ_ONLY',
+        active: true,
+        isQuickEntry: true,
+        accessList: quickList
+      };
+      const combined = [quickEntry].concat(users.filter(u => String(u.username || '').toLowerCase() !== 'fnb'));
+      document.getElementById('userActiveSummary').textContent = `${combined.filter(u => u.active).length} Aktif / ${combined.length} Total`;
+      document.getElementById('usersList').innerHTML = combined.length ? combined.map(u => {
+        const isQuick = Boolean(u.isQuickEntry);
+        const isSelf = isQuick || String(u.username || '').toLowerCase() === String(STATE.user.username || '').toLowerCase();
+        const editHandler = isQuick ? 'startEditQuickFnb()' : `startEditUser('${encodeURIComponent(u.username)}')`;
+        return `<div class="py-2.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/70 px-2 rounded-xl ${isQuick ? 'bg-slate-50/80 border border-dashed border-slate-300 mb-1' : ''}">
+          <div onclick="${editHandler}" class="cursor-pointer flex-1 min-w-[220px]">
+            <div class="flex items-center gap-2"><b class="text-slate-900">${u.username}</b><span class="text-slate-500">(${u.displayName})</span><span class="px-2 py-0.5 rounded text-[10px] font-bold ${isQuick ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-blue-50 text-[#14569A]'}">${u.role} • ${u.mode}</span><span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${u.active ? 'AKTIF' : 'NON-AKTIF'}</span></div>
             <div class="text-[11px] text-slate-500 mt-0.5 truncate max-w-2xl">${(u.accessList || []).join(', ') || '-'}</div>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="toggleUserActive('${encodeURIComponent(u.username)}', ${!u.active})"><span class="switch-track ${u.active ? 'is-on' : 'is-off'}"><span class="switch-thumb"></span></span></button>
-            <button type="button" onclick="startEditUser('${encodeURIComponent(u.username)}')" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold">Edit</button>
+            <button type="button" ${isQuick ? 'disabled title="Sesi cepat selalu aktif"' : ''} onclick="toggleUserActive('${encodeURIComponent(u.username)}', ${!u.active})" class="${isQuick ? 'opacity-40 cursor-not-allowed' : ''}"><span class="switch-track ${u.active ? 'is-on' : 'is-off'}"><span class="switch-thumb"></span></span></button>
+            <button type="button" onclick="${editHandler}" class="px-2.5 py-1 rounded-lg border text-[11px] font-bold">Edit Access</button>
             <button type="button" ${isSelf ? 'disabled' : ''} onclick="deleteUserConfirm('${encodeURIComponent(u.username)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 text-[11px] font-bold disabled:opacity-40">Hapus</button>
           </div>
         </div>`;
       }).join('') : '<div class="py-4 text-center text-slate-400">Belum ada user.</div>';
+    }
+
+    function startEditQuickFnb() {
+      STATE.editingUsername = '__QUICK_FNB__';
+      document.getElementById('uName').value = 'fnb';
+      document.getElementById('uName').disabled = true;
+      document.getElementById('uDisp').value = 'FnB Lanjut Cepat';
+      document.getElementById('uDisp').disabled = true;
+      document.getElementById('uRole').value = 'STAFF';
+      document.getElementById('uRole').disabled = true;
+      document.getElementById('uMode').value = 'READ_ONLY';
+      document.getElementById('uMode').disabled = true;
+      document.getElementById('uPass').value = '';
+      document.getElementById('uPass').disabled = true;
+      document.getElementById('btnSaveUser').textContent = 'Simpan Access fnb';
+      document.getElementById('userFormTitle').textContent = 'Edit Access List — fnb (Lanjut Cepat Read-Only)';
+      document.getElementById('btnCancelEdit').classList.remove('hidden');
+      renderFeatureChecks(STATE.quickAccessList || []);
+      document.getElementById('userFormTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
     function startEditUser(enc) {
       const target = decodeURIComponent(enc).toLowerCase();
@@ -1582,15 +1641,36 @@
     }
     function cancelEditUser() {
       STATE.editingUsername = '';
-      document.getElementById('uName').disabled = false; document.getElementById('uName').value = ''; document.getElementById('uDisp').value = '';
+      ['uName', 'uDisp', 'uRole', 'uMode', 'uPass'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = false;
+      });
+      document.getElementById('uName').value = ''; document.getElementById('uDisp').value = '';
       document.getElementById('uRole').value = 'STAFF'; document.getElementById('uMode').value = 'READ_ONLY'; document.getElementById('uPass').value = '';
       document.getElementById('btnSaveUser').textContent = 'Simpan User'; document.getElementById('userFormTitle').textContent = 'Data User & Dynamic Access List (Master User)';
-      document.getElementById('btnCancelEdit').classList.add('hidden'); renderFeatureChecks(['breakfast.read', 'sahur.read', 'notes.read', 'settings.autorefresh']);
+      document.getElementById('btnCancelEdit').classList.add('hidden'); renderFeatureChecks(['breakfast.read', 'sahur.read', 'notes.read', 'account.password']);
     }
     function saveUser(e) {
       e.preventDefault();
-      const username = STATE.editingUsername || document.getElementById('uName').value.trim();
       const checked = Array.from(document.querySelectorAll('.feat-cb:checked')).map(cb => cb.value);
+      if (STATE.editingUsername === '__QUICK_FNB__') {
+        const allowed = checked.filter(k => {
+          const meta = STATE.features.find(f => f.key === k);
+          return meta && !meta.adminOnly;
+        });
+        STATE.quickAccessList = allowed;
+        try { localStorage.setItem(QUICK_ACCESS_STORAGE_KEY, JSON.stringify(allowed)); } catch (_) {}
+        if (STATE.isQuickSession) {
+          STATE.user.accessList = allowed.slice();
+          syncRoleUi();
+        }
+        renderQuickAccessChecks();
+        renderActiveUsersBox();
+        cancelEditUser();
+        toast('Access list fnb (Lanjut Cepat) tersimpan.', 'success');
+        return;
+      }
+      const username = STATE.editingUsername || document.getElementById('uName').value.trim();
       const payload = { username, displayName: document.getElementById('uDisp').value.trim(), role: document.getElementById('uRole').value, mode: document.getElementById('uMode').value, password: document.getElementById('uPass').value, accessList: checked.join(','), active: true };
       openConfirmModal(STATE.editingUsername ? `Update user ${username}?` : `Simpan user baru ${username}?`, () => {
         closeConfirm();
