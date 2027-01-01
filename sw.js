@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fnb-dashboard-v283';
+const CACHE_NAME = 'fnb-dashboard-pwa-v283';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -26,7 +26,12 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  if (url.hostname.includes('script.google.com') || url.hostname.includes('googleusercontent.com')) {
+  // Jangan pernah meng-cache endpoint Google Apps Script API /exec
+  if (
+    url.hostname.includes('script.google.com') ||
+    url.hostname.includes('googleusercontent.com') ||
+    url.pathname.includes('/exec')
+  ) {
     return;
   }
 
